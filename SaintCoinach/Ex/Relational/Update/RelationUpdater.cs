@@ -69,29 +69,32 @@ namespace SaintCoinach.Ex.Relational.Update {
 
             Parallel.ForEach(Previous.SheetDefinitions, prevSheetDef =>
             {
-                progress.CurrentFile = prevSheetDef.Name;
-                _Progress.Report(progress);
+                try {
 
-                if (!_Updated.SheetExists(prevSheetDef.Name))
-                {
-                    changes.Add(new SheetRemoved(prevSheetDef.Name));
-                    return;
+
+                    progress.CurrentFile = prevSheetDef.Name;
+                    _Progress.Report(progress);
+
+                    if (!_Updated.SheetExists(prevSheetDef.Name)) {
+                        changes.Add(new SheetRemoved(prevSheetDef.Name));
+                        return;
+                    }
+
+                    IRelationalSheet prevSheet, updatedSheet;
+                    SheetDefinition updatedSheetDef;
+                    lock (sheetLock) {
+                        prevSheet = _Previous.GetSheet(prevSheetDef.Name);
+                        updatedSheet = _Updated.GetSheet(prevSheetDef.Name);
+                        updatedSheetDef = Updated.GetOrCreateSheet(prevSheetDef.Name);
+                    }
+
+                    var sheetUpdater = new SheetUpdater(prevSheet, prevSheetDef, updatedSheet, updatedSheetDef);
+                    var sheetUpdates = MemoryGuard(() => sheetUpdater.Update().ToArray());
+                    foreach (var change in sheetUpdates)
+                        changes.Add(change);
+                }catch (Exception ex) {
+
                 }
-
-                IRelationalSheet prevSheet, updatedSheet;
-                SheetDefinition updatedSheetDef;
-                lock (sheetLock)
-                {
-                    prevSheet = _Previous.GetSheet(prevSheetDef.Name);
-                    updatedSheet = _Updated.GetSheet(prevSheetDef.Name);
-                    updatedSheetDef = Updated.GetOrCreateSheet(prevSheetDef.Name);
-                }
-
-                var sheetUpdater = new SheetUpdater(prevSheet, prevSheetDef, updatedSheet, updatedSheetDef);
-                var sheetUpdates = MemoryGuard(() => sheetUpdater.Update().ToArray());
-                foreach (var change in sheetUpdates)
-                    changes.Add(change);
-
                 progress.IncrementStep();
             });
 

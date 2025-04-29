@@ -57,15 +57,19 @@ namespace SaintCoinach.IO {
                 throw new EndOfStreamException();
 
             var length = BitConverter.ToInt32(_Buffer, 0);
-            Array.Resize(ref _Buffer, length);
+            if (length < 0) {
+                System.Diagnostics.Debugger.Break();
+            } else {
+                Array.Resize(ref _Buffer, length);
 
-            var remaining = length - 4;
-            if (stream.Read(_Buffer, 4, remaining) != remaining)
-                throw new EndOfStreamException();
+                var remaining = length - 4;
+                if (stream.Read(_Buffer, 4, remaining) != remaining)
+                    throw new EndOfStreamException();
 
-            FileType = (FileType)BitConverter.ToInt32(_Buffer, FileTypeOffset);
-            Length = BitConverter.ToInt32(_Buffer, FileLengthOffset) << FileLengthShift;
-            EndOfHeader = stream.Position;
+                FileType = (FileType)BitConverter.ToUInt32(_Buffer, FileTypeOffset);
+                Length = BitConverter.ToUInt32(_Buffer, FileLengthOffset) << FileLengthShift;
+                EndOfHeader = stream.Position;
+            }
         }
 
         #endregion
