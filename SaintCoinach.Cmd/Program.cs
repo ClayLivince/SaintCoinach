@@ -19,12 +19,26 @@ namespace SaintCoinach.Cmd {
     class Program {
         private static void Main(string[] args) {
             var dataPath = Properties.Settings.Default.DataPath;
+            var version = "global";
+            var lang = Ex.Language.English;
             bool UpdateDisabled = true;
 
-            if (args.Length > 0) {
+            if (args.Length > 1) {
                 dataPath = args[0];
-                args = args.Skip(1).ToArray();
+                version = args[1];
+                args = args.Skip(2).ToArray();
             }
+
+            if (version == "global")
+            {
+                version = "";
+                lang = Ex.Language.English;
+            } else if (version == "cn")
+            {
+                lang = Ex.Language.ChineseSimplified;
+            }
+                
+
             if (string.IsNullOrWhiteSpace(dataPath))
                 dataPath = SearchForDataPaths().FirstOrDefault(p => System.IO.Directory.Exists(p));
             if (string.IsNullOrWhiteSpace(dataPath) || !System.IO.Directory.Exists(dataPath)) {
@@ -37,9 +51,10 @@ namespace SaintCoinach.Cmd {
             // Pull the latest shared definitions before the realm reads them (public, no auth).
             DefinitionUpdater.UpdateOnStartup();
 
-            var realm = new ARealmReversed(dataPath, @"SaintCoinach.History.zip", Ex.Language.English, @"app_data.sqlite");
+            var realm = new ARealmReversed(dataPath, $"SaintCoinach.{version}.History.zip", lang, @"app_data.sqlite", version);
             realm.Packs.GetPack(new IO.PackIdentifier("exd", IO.PackIdentifier.DefaultExpansion, 0)).KeepInMemory = true;
 
+            Console.WriteLine("Client version: {0}", version);
             Console.WriteLine("Game version: {0}", realm.GameVersion);
             Console.WriteLine("Definition version: {0}", realm.DefinitionVersion);
 
@@ -53,15 +68,15 @@ namespace SaintCoinach.Cmd {
                 { Ex.Language.English, "SquareEnix" }
             };
 
-            foreach (Ex.Language lang in langToTest.Keys) {
+            foreach (Ex.Language testLang in langToTest.Keys) {
                 try {
-                    realm.GameData.ActiveLanguage = lang;
+                    realm.GameData.ActiveLanguage = testLang;
                     var sheet = realm.GameData.GetSheet("Action");
                     var _nd = sheet.Count;
-                    targetLanguage = lang;
+                    targetLanguage = testLang;
                     clientType = langToTest[targetLanguage];
-                } catch (Exception) { 
-                
+                } catch (Exception) {
+
                 }
             }
             
@@ -83,7 +98,6 @@ namespace SaintCoinach.Cmd {
             
             var cns = new Tharga.Console.Consoles.ClientConsole();
             var cmd = new RootCommand(cns);
-           
 
             Setup(cmd, realm);
 

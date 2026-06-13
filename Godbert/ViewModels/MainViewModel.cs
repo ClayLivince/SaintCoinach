@@ -13,7 +13,6 @@ namespace Godbert.ViewModels {
     using Newtonsoft.Json.Linq;
     using Ookii.Dialogs.Wpf;
     using SaintCoinach;
-    using SaintCoinach.Xiv;
     using System.Collections.ObjectModel;
     using System.Diagnostics;
     using System.Windows;
@@ -33,7 +32,7 @@ namespace Godbert.ViewModels {
         public ImageViewModel Image { get; private set; }
 
         public DefinitionViewModel Definition { get; private set; }
-        
+
 
         public bool IsEnglish { get { return Realm?.GameData.ActiveLanguage == SaintCoinach.Ex.Language.English; } }
         public bool IsJapanese { get { return Realm?.GameData.ActiveLanguage == SaintCoinach.Ex.Language.Japanese; } }
