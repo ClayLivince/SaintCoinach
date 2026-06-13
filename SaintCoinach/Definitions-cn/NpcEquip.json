@@ -1,0 +1,248 @@
+{
+  "sheet": "NpcEquip",
+  "definitions": [
+    {
+      "name": "Model{MainHand}"
+    },
+    {
+      "index": 1,
+      "name": "Dye{MainHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 2,
+      "name": "Dye2{MainHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 3,
+      "name": "Model{OffHand}"
+    },
+    {
+      "index": 4,
+      "name": "Dye{OffHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 5,
+      "name": "Dye2{OffHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 6,
+      "name": "Model{Head}"
+    },
+    {
+      "index": 7,
+      "name": "Dye{Head}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 8,
+      "name": "Dye2{Head}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 9,
+      "name": "Visor"
+    },
+    {
+      "index": 11,
+      "name": "Model{Body}"
+    },
+    {
+      "index": 12,
+      "name": "Dye{Body}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 13,
+      "name": "Dye2{Body}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 14,
+      "name": "Model{Hands}"
+    },
+    {
+      "index": 15,
+      "name": "Dye{Hands}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 16,
+      "name": "Dye2{Hands}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 17,
+      "name": "Model{Legs}"
+    },
+    {
+      "index": 18,
+      "name": "Dye{Legs}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 19,
+      "name": "Dye2{Legs}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 20,
+      "name": "Model{Feet}"
+    },
+    {
+      "index": 21,
+      "name": "Dye{Feet}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 22,
+      "name": "Dye2{Feet}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 23,
+      "name": "Model{Ears}"
+    },
+    {
+      "index": 24,
+      "name": "Dye{Ears}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 25,
+      "name": "Dye2{Ears}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 26,
+      "name": "Model{Neck}"
+    },
+    {
+      "index": 27,
+      "name": "Dye{Neck}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 28,
+      "name": "Dye2{Neck}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 29,
+      "name": "Model{Wrists}"
+    },
+    {
+      "index": 30,
+      "name": "Dye{Wrists}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 31,
+      "name": "Dye2{Wrists}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 32,
+      "name": "Model{LeftRing}"
+    },
+    {
+      "index": 33,
+      "name": "Dye{LeftRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 34,
+      "name": "Dye2{LeftRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 35,
+      "name": "Model{RightRing}"
+    },
+    {
+      "index": 36,
+      "name": "Dye{RightRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 37,
+      "name": "Dye2{RightRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    }
+  ]
+}

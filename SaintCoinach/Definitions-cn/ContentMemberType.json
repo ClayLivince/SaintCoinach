@@ -1,0 +1,22 @@
+{
+  "sheet": "ContentMemberType",
+  "defaultColumn": "InstanceContent",
+  "definitions": [
+    {
+      "index": 11,
+      "name": "TanksPerParty"
+    },
+    {
+      "index": 12,
+      "name": "HealersPerParty"
+    },
+    {
+      "index": 13,
+      "name": "MeleesPerParty"
+    },
+    {
+      "index": 14,
+      "name": "RangedPerParty"
+    }
+  ]
+}

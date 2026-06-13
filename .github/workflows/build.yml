@@ -5,7 +5,7 @@ concurrency: build-${{ github.ref }}
 jobs:
   build:
     name: Build on Windows
-    runs-on: windows-2025
+    runs-on: windows-2019
     steps:
       - uses: actions/checkout@v2
       - name: Setup .NET
@@ -22,7 +22,7 @@ jobs:
       - name: Build
         run: dotnet build -c Release
       - name: Create Release ZIPs
-        if: ${{ github.ref == 'refs/heads/master' }}
+        if: ${{ github.ref == 'refs/heads/cn' }}
         run: |
           mkdir release-out
           Compress-Archive -Path .\Godbert\bin\Release\net7.0-windows\* -DestinationPath .\release-out\Godbert.zip -Force
@@ -30,12 +30,12 @@ jobs:
 
       - name: Create Release
         uses: softprops/action-gh-release@v1
-        if: ${{ github.ref == 'refs/heads/master' }}
+        if: ${{ github.ref == 'refs/heads/cn' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: release-out/**
-          name: Release for ${{ steps.define-version.outputs.commit }}
+          name: CN Release for ${{ steps.define-version.outputs.commit }}
           body_path:  .github\RELEASE.md
           prerelease: false
           tag_name:  ${{ steps.define-version.outputs.commit }}

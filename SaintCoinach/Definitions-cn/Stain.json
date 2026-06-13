@@ -1,0 +1,28 @@
+{
+  "sheet": "Stain",
+  "defaultColumn": "Name",
+  "definitions": [
+    {
+      "name": "Color",
+      "converter": {
+        "type": "color"
+      }
+    },
+    {
+      "index": 1,
+      "name": "Shade"
+    },
+    {
+      "index": 2,
+      "name": "SubOrder"
+    },
+    {
+      "index": 5,
+      "name": "Name"
+    },
+    {
+      "index": 6,
+      "name": "Name2"
+    }
+  ]
+}

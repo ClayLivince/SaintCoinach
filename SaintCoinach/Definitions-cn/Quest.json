@@ -1,0 +1,769 @@
+{
+  "sheet": "Quest",
+  "defaultColumn": "Name",
+  "isGenericReferenceTarget": true,
+  "definitions": [
+    {
+      "name": "Name"
+    },
+    {
+      "index": 1,
+      "name": "Id"
+    },
+    {
+      "index": 2,
+      "name": "Expansion",
+      "converter": {
+        "type": "link",
+        "target": "ExVersion"
+      }
+    },
+    {
+      "index": 3,
+      "name": "ClassJobCategory[0]",
+      "converter": {
+        "type": "link",
+        "target": "ClassJobCategory"
+      }
+    },
+    {
+      "index": 4,
+      "name": "ClassJobLevel[0]"
+    },
+    {
+      "index": 5,
+      "name": "QuestLevelOffset"
+    },
+    {
+      "index": 6,
+      "name": "ClassJobCategory[1]",
+      "converter": {
+        "type": "link",
+        "target": "ClassJobCategory"
+      }
+    },
+    {
+      "index": 7,
+      "name": "ClassJobLevel[1]"
+    },
+    {
+      "index": 8,
+      "name": "PreviousQuestJoin"
+    },
+    {
+      "index": 9,
+      "name": "PreviousQuest",
+      "type": "repeat",
+      "count": 4,
+      "definition": {
+        "name": "PreviousQuest",
+        "converter": {
+          "type": "link",
+          "target": "Quest"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "name": "QuestLockJoin"
+    },
+    {
+      "index": 14,
+      "type": "repeat",
+      "count": 2,
+      "definition": {
+        "name": "QuestLock",
+        "converter": {
+          "type": "link",
+          "target": "Quest"
+        }
+      }
+    },
+    {
+      "index": 16,
+      "name": "Header"
+    },
+    {
+      "index": 19,
+      "name": "ClassJob{Unlock}",
+      "converter": {
+        "type": "link",
+        "target": "ClassJob"
+      }
+    },
+    {
+      "index": 20,
+      "name": "GrandCompany",
+      "converter": {
+        "type": "link",
+        "target": "GrandCompany"
+      }
+    },
+    {
+      "index": 21,
+      "name": "GrandCompanyRank",
+      "converter": {
+        "type": "link",
+        "target": "GrandCompanyRank"
+      }
+    },
+    {
+      "index": 22,
+      "name": "InstanceContentJoin"
+    },
+    {
+      "index": 23,
+      "type": "repeat",
+      "count": 3,
+      "definition": {
+        "name": "InstanceContent",
+        "converter": {
+          "type": "link",
+          "target": "InstanceContent"
+        }
+      }
+    },
+    {
+      "index": 26,
+      "name": "Festival",
+      "converter": {
+        "type": "link",
+        "target": "Festival"
+      }
+    },
+    {
+      "index": 27,
+      "name": "FestivalBegin"
+    },
+    {
+      "index": 28,
+      "name": "FestivalEnd"
+    },
+    {
+      "index": 29,
+      "name": "Bell{Start}"
+    },
+    {
+      "index": 30,
+      "name": "Bell{End}"
+    },
+    {
+      "index": 31,
+      "name": "BeastTribe",
+      "converter": {
+        "type": "link",
+        "target": "BeastTribe"
+      }
+    },
+    {
+      "index": 32,
+      "name": "BeastReputationRank",
+      "converter": {
+        "type": "link",
+        "target": "BeastReputationRank"
+      }
+    },
+    {
+      "index": 33,
+      "name": "BeastReputationValue"
+    },
+    {
+      "index": 34,
+      "name": "SatisfactionNpc",
+      "converter": {
+        "type": "link",
+        "target": "SatisfactionNpc"
+      }
+    },
+    {
+      "index": 35,
+      "name": "SatisfactionLevel"
+    },
+    {
+      "index": 36,
+      "name": "Mount{Required}",
+      "converter": {
+        "type": "link",
+        "target": "Mount"
+      }
+    },
+    {
+      "index": 37,
+      "name": "IsHouseRequired"
+    },
+    {
+      "index": 38,
+      "name": "DeliveryQuest",
+      "converter": {
+        "type": "link",
+        "target": "DeliveryQuest"
+      }
+    },
+    {
+      "index": 39,
+      "name": "Issuer{Start}",
+      "converter": {
+        "type": "multiref",
+        "targets": [
+          "EObjName",
+          "ENpcResident"
+        ]
+      }
+    },
+    {
+      "index": 40,
+      "name": "Issuer{Location}",
+      "converter": {
+        "type": "link",
+        "target": "Level"
+      }
+    },
+    {
+      "index": 41,
+      "name": "ClientBehavior",
+      "converter": {
+        "type": "link",
+        "target": "Behavior"
+      }
+    },
+    {
+      "index": 42,
+      "name": "Target{End}",
+      "converter": {
+        "type": "multiref",
+        "targets": [
+          "EObjName",
+          "ENpcResident"
+        ]
+      }
+    },
+    {
+      "index": 43,
+      "name": "IsRepeatable"
+    },
+    {
+      "index": 44,
+      "name": "RepeatIntervalType"
+    },
+    {
+      "index": 45,
+      "name": "QuestRepeatFlag",
+      "converter": {
+        "type": "link",
+        "target": "QuestRepeatFlag"
+      }
+    },
+    {
+      "index": 46,
+      "name": "CanCancel"
+    },
+    {
+      "index": 47,
+      "name": "Type"
+    },
+    {
+      "index": 48,
+      "name": "QuestClassJobSupply",
+      "converter": {
+        "type": "link",
+        "target": "QuestClassJobSupply"
+      }
+    },
+    {
+      "index": 50,
+      "type": "repeat",
+      "count": 50,
+      "definition": {
+        "name": "Script{Instruction}"
+      }
+    },
+    {
+      "index": 100,
+      "type": "repeat",
+      "count": 50,
+      "definition": {
+        "name": "Script{Arg}"
+      }
+    },
+    {
+      "index": 150,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ActorSpawnSeq"
+      }
+    },
+    {
+      "index": 214,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ActorDespawnSeq"
+      }
+    },
+    {
+      "index": 278,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "Listener"
+      }
+    },
+    {
+      "index": 342,
+      "type": "repeat",
+      "count": 32,
+      "definition": {
+        "name": "QuestUInt8A"
+      }
+    },
+    {
+      "index": 374,
+      "type": "repeat",
+      "count": 32,
+      "definition": {
+        "name": "QuestUInt8B"
+      }
+    },
+    {
+      "index": 406,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ConditionType"
+      }
+    },
+    {
+      "index": 470,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ConditionValue"
+      }
+    },
+    {
+      "index": 534,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ConditionOperator"
+      }
+    },
+    {
+      "index": 598,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "Behavior"
+      }
+    },
+    {
+      "index": 790,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "VisibleBool"
+      }
+    },
+    {
+      "index": 854,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ConditionBool"
+      }
+    },
+    {
+      "index": 918,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "ItemBool"
+      }
+    },
+    {
+      "index": 982,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "AnnounceBool"
+      }
+    },
+    {
+      "index": 1046,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "BehaviorBool"
+      }
+    },
+    {
+      "index": 1110,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "AcceptBool"
+      }
+    },
+    {
+      "index": 1174,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "QualifiedBool"
+      }
+    },
+    {
+      "index": 1238,
+      "type": "repeat",
+      "count": 64,
+      "definition": {
+        "name": "CanTargetBool"
+      }
+    },
+    {
+      "index": 1302,
+      "type": "repeat",
+      "count": 24,
+      "definition": {
+        "name": "ToDoCompleteSeq"
+      }
+    },
+    {
+      "index": 1326,
+      "type": "repeat",
+      "count": 24,
+      "definition": {
+        "name": "ToDoQty"
+      }
+    },
+    {
+      "index": 1350,
+      "type": "repeat",
+      "count": 8,
+      "definition": {
+        "type": "repeat",
+        "count": 24,
+        "definition": {
+          "name": "ToDoLocation",
+          "converter": {
+            "type": "link",
+            "target": "Level"
+          }
+        }
+      }
+    },
+    {
+      "index": 1542,
+      "type": "repeat",
+      "count": 24,
+      "definition": {
+        "name": "CountableNum"
+      }
+    },
+    {
+      "index": 1566,
+      "name": "Level{Max}"
+    },
+    {
+      "index": 1567,
+      "name": "ClassJob{Required}",
+      "converter": {
+        "type": "link",
+        "target": "ClassJob"
+      }
+    },
+    {
+      "index": 1568,
+      "name": "QuestRewardOtherDisplay",
+      "converter": {
+        "type": "link",
+        "target": "QuestRewardOther"
+      }
+    },
+    {
+      "index": 1569,
+      "name": "ExpFactor"
+    },
+    {
+      "index": 1570,
+      "name": "GilReward"
+    },
+    {
+      "index": 1571,
+      "name": "CurrencyReward",
+      "converter": {
+        "type": "link",
+        "target": "Item"
+      }
+    },
+    {
+      "index": 1572,
+      "name": "CurrencyRewardCount"
+    },
+    {
+      "index": 1573,
+      "type": "repeat",
+      "count": 3,
+      "definition": {
+        "name": "Item{Catalyst}",
+        "converter": {
+          "type": "link",
+          "target": "Item"
+        }
+      }
+    },
+    {
+      "index": 1576,
+      "type": "repeat",
+      "count": 3,
+      "definition": {
+        "name": "ItemCount{Catalyst}"
+      }
+    },
+    {
+      "index": 1579,
+      "name": "ItemRewardType"
+    },
+    {
+      "index": 1580,
+      "type": "repeat",
+      "count": 7,
+      "definition": {
+        "name": "Item{Reward}",
+        "converter": {
+          "type": "complexlink",
+          "links": [
+            {
+              "when": {
+                "key": "ItemRewardType",
+                "value": 1
+              },
+              "sheet": "Item"
+            },
+            {
+              "when": {
+                "key": "ItemRewardType",
+                "value": 3
+              },
+              "sheet": "Item"
+            },
+            {
+              "when": {
+                "key": "ItemRewardType",
+                "value": 5
+              },
+              "sheet": "Item"
+            },
+            {
+              "when": {
+                "key": "ItemRewardType",
+                "value": 6
+              },
+              "sheet": "QuestClassJobReward"
+            },
+            {
+              "when": {
+                "key": "ItemRewardType",
+                "value": 7
+              },
+              "sheet": "BeastRankBonus"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "index": 1587,
+      "type": "repeat",
+      "count": 7,
+      "definition": {
+        "name": "ItemCount{Reward}"
+      }
+    },
+    {
+      "index": 1601,
+      "type": "repeat",
+      "count": 7,
+      "definition": {
+        "name": "Stain{Reward}",
+        "converter": {
+          "type": "link",
+          "target": "Stain"
+        }
+      }
+    },
+    {
+      "index": 1608,
+      "type": "repeat",
+      "count": 5,
+      "definition": {
+        "name": "OptionalItem{Reward}",
+        "converter": {
+          "type": "link",
+          "target": "Item"
+        }
+      }
+    },
+    {
+      "index": 1613,
+      "type": "repeat",
+      "count": 5,
+      "definition": {
+        "name": "OptionalItemCount{Reward}"
+      }
+    },
+    {
+      "index": 1618,
+      "type": "repeat",
+      "count": 5,
+      "definition": {
+        "name": "OptionalItemIsHQ{Reward}"
+      }
+    },
+    {
+      "index": 1623,
+      "type": "repeat",
+      "count": 5,
+      "definition": {
+        "name": "OptionalItemStain{Reward}",
+        "converter": {
+          "type": "link",
+          "target": "Stain"
+        }
+      }
+    },
+    {
+      "index": 1628,
+      "name": "Emote{Reward}",
+      "converter": {
+        "type": "link",
+        "target": "Emote"
+      }
+    },
+    {
+      "index": 1629,
+      "name": "Action{Reward}",
+      "converter": {
+        "type": "link",
+        "target": "Action"
+      }
+    },
+    {
+      "index": 1630,
+      "type": "repeat",
+      "count": 2,
+      "definition": {
+        "name": "GeneralAction{Reward}",
+        "converter": {
+          "type": "link",
+          "target": "GeneralAction"
+        }
+      }
+    },
+    {
+      "index": 1632,
+      "name": "System{Reward}[0]"
+    },
+    {
+      "index": 1633,
+      "name": "Other{Reward}",
+      "converter": {
+        "type": "link",
+        "target": "QuestRewardOther"
+      }
+    },
+    {
+      "index": 1634,
+      "name": "System{Reward}[1]"
+    },
+    {
+      "index": 1635,
+      "name": "GCType{Reward}"
+    },
+    {
+      "index": 1636,
+      "name": "InstanceContent{Unlock}",
+      "converter": {
+        "type": "link",
+        "target": "InstanceContent"
+      }
+    },
+    {
+      "index": 1637,
+      "name": "Tomestone"
+    },
+    {
+      "index": 1638,
+      "name": "Tomestone{Reward}",
+      "converter": {
+        "type": "complexlink",
+        "links": [
+          {
+            "project": "Item",
+            "key": "Tomestones",
+            "sheet": "TomestonesItem"
+          }
+        ]
+      }
+    },
+    {
+      "index": 1639,
+      "name": "TomestoneCount{Reward}"
+    },
+    {
+      "index": 1640,
+      "name": "ReputationReward"
+    },
+    {
+      "index": 1641,
+      "name": "PlaceName",
+      "converter": {
+        "type": "link",
+        "target": "PlaceName"
+      }
+    },
+    {
+      "index": 1642,
+      "name": "JournalGenre",
+      "converter": {
+        "type": "link",
+        "target": "JournalGenre"
+      }
+    },
+    {
+      "index": 1644,
+      "name": "Icon",
+      "converter": {
+        "type": "icon"
+      }
+    },
+    {
+      "index": 1645,
+      "name": "Icon{Special}",
+      "converter": {
+        "type": "icon"
+      }
+    },
+    {
+      "index": 1646,
+      "name": "Introduction"
+    },
+    {
+      "index": 1647,
+      "name": "HideOfferIcon"
+    },
+    {
+      "index": 1648,
+      "name": "EventIconType",
+      "converter": {
+        "type": "link",
+        "target": "EventIconType"
+      }
+    },
+    {
+      "index": 1650,
+      "name": "SortKey"
+    }
+  ]
+}

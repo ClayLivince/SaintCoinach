@@ -1,0 +1,427 @@
+{
+  "sheet": "ENpcBase",
+  "definitions": [
+    {
+      "name": "EventHandler"
+    },
+    {
+      "index": 1,
+      "name": "Important"
+    },
+    {
+      "index": 2,
+      "type": "repeat",
+      "count": 32,
+      "definition": {
+        "name": "ENpcData",
+        "converter": {
+          "type": "generic"
+        }
+      }
+    },
+    {
+      "index": 34,
+      "name": "Scale"
+    },
+    {
+      "index": 35,
+      "name": "ModelChara",
+      "converter": {
+        "type": "link",
+        "target": "ModelChara"
+      }
+    },
+    {
+      "index": 36,
+      "name": "Race",
+      "converter": {
+        "type": "link",
+        "target": "Race"
+      }
+    },
+    {
+      "index": 37,
+      "name": "Gender"
+    },
+    {
+      "index": 38,
+      "name": "BodyType"
+    },
+    {
+      "index": 39,
+      "name": "Height"
+    },
+    {
+      "index": 40,
+      "name": "Tribe",
+      "converter": {
+        "type": "link",
+        "target": "Tribe"
+      }
+    },
+    {
+      "index": 41,
+      "name": "Face"
+    },
+    {
+      "index": 42,
+      "name": "HairStyle"
+    },
+    {
+      "index": 43,
+      "name": "HairHighlight"
+    },
+    {
+      "index": 44,
+      "name": "SkinColor"
+    },
+    {
+      "index": 45,
+      "name": "EyeHeterochromia"
+    },
+    {
+      "index": 46,
+      "name": "HairColor"
+    },
+    {
+      "index": 47,
+      "name": "HairHighlightColor"
+    },
+    {
+      "index": 48,
+      "name": "FacialFeature"
+    },
+    {
+      "index": 49,
+      "name": "FacialFeatureColor"
+    },
+    {
+      "index": 50,
+      "name": "Eyebrows"
+    },
+    {
+      "index": 51,
+      "name": "EyeColor"
+    },
+    {
+      "index": 52,
+      "name": "EyeShape"
+    },
+    {
+      "index": 53,
+      "name": "Nose"
+    },
+    {
+      "index": 54,
+      "name": "Jaw"
+    },
+    {
+      "index": 55,
+      "name": "Mouth"
+    },
+    {
+      "index": 56,
+      "name": "LipColor"
+    },
+    {
+      "index": 57,
+      "name": "BustOrTone1"
+    },
+    {
+      "index": 58,
+      "name": "ExtraFeature1"
+    },
+    {
+      "index": 59,
+      "name": "ExtraFeature2OrBust"
+    },
+    {
+      "index": 60,
+      "name": "FacePaint"
+    },
+    {
+      "index": 61,
+      "name": "FacePaintColor"
+    },
+    {
+      "index": 63,
+      "name": "NpcEquip",
+      "converter": {
+        "type": "link",
+        "target": "NpcEquip"
+      }
+    },
+    {
+      "index": 64,
+      "name": "Behavior",
+      "converter": {
+        "type": "link",
+        "target": "Behavior"
+      }
+    },
+    {
+      "index": 65,
+      "name": "Model{MainHand}"
+    },
+    {
+      "index": 66,
+      "name": "Dye{MainHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 67,
+      "name": "Dye2{MainHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 68,
+      "name": "Model{OffHand}"
+    },
+    {
+      "index": 69,
+      "name": "Dye{OffHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 70,
+      "name": "Dye2{OffHand}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 71,
+      "name": "Model{Head}"
+    },
+    {
+      "index": 72,
+      "name": "Dye{Head}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 73,
+      "name": "Dye2{Head}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 74,
+      "name": "Visor"
+    },
+    {
+      "index": 76,
+      "name": "Model{Body}"
+    },
+    {
+      "index": 77,
+      "name": "Dye{Body}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 78,
+      "name": "Dye2{Body}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 79,
+      "name": "Model{Hands}"
+    },
+    {
+      "index": 80,
+      "name": "Dye{Hands}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 81,
+      "name": "Dye2{Hands}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 82,
+      "name": "Model{Legs}"
+    },
+    {
+      "index": 83,
+      "name": "Dye{Legs}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 84,
+      "name": "Dye2{Legs}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 85,
+      "name": "Model{Feet}"
+    },
+    {
+      "index": 86,
+      "name": "Dye{Feet}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 87,
+      "name": "Dye2{Feet}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 88,
+      "name": "Model{Ears}"
+    },
+    {
+      "index": 89,
+      "name": "Dye{Ears}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 90,
+      "name": "Dye2{Ears}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 91,
+      "name": "Model{Neck}"
+    },
+    {
+      "index": 92,
+      "name": "Dye{Neck}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 93,
+      "name": "Dye2{Neck}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 94,
+      "name": "Model{Wrists}"
+    },
+    {
+      "index": 95,
+      "name": "Dye{Wrists}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 96,
+      "name": "Dye2{Wrists}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 97,
+      "name": "Model{LeftRing}"
+    },
+    {
+      "index": 98,
+      "name": "Dye{LeftRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 99,
+      "name": "Dye2{LeftRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 100,
+      "name": "Model{RightRing}"
+    },
+    {
+      "index": 101,
+      "name": "Dye{RightRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 102,
+      "name": "Dye2{RightRing}",
+      "converter": {
+        "type": "link",
+        "target": "Stain"
+      }
+    },
+    {
+      "index": 105,
+      "name": "Invisibility"
+    },
+    {
+      "index": 106,
+      "name": "Balloon",
+      "converter": {
+        "type": "link",
+        "target": "Balloon"
+      }
+    },
+    {
+      "index": 107,
+      "name": "NotRewriteHeight"
+    },
+    {
+      "index": 108,
+      "name": "DefaultBalloon"
+    }
+  ]
+}
