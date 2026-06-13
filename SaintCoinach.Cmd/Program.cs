@@ -83,6 +83,7 @@ namespace SaintCoinach.Cmd {
             
             var cns = new Tharga.Console.Consoles.ClientConsole();
             var cmd = new RootCommand(cns);
+           
 
             Setup(cmd, realm);
 

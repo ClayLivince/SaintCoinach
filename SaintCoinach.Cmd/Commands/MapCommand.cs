@@ -1,3 +1,4 @@
+using SaintCoinach.Xiv;
 using System;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
@@ -5,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using Tharga.Console.Commands.Base;
 
 #pragma warning disable CS1998
@@ -21,10 +23,12 @@ namespace SaintCoinach.Cmd.Commands {
         public override async Task InvokeAsync(string[] paramList) {
             var format = ImageFormat.Png;
             var rawFileNames = false;
+            var wikiFileNames = false;
 
             if (paramList.Length != 0) {
                 var parameters = paramList;
                 rawFileNames = parameters.Contains("raw");
+                wikiFileNames = parameters.Contains("wiki");
                 if (parameters.Contains("jpg"))
                     format = ImageFormat.Jpeg;
                 else if (paramList.Contains("png"))
@@ -36,18 +40,36 @@ namespace SaintCoinach.Cmd.Commands {
             var c = 0;
             var allMaps = _Realm.GameData.GetSheet<SaintCoinach.Xiv.Map>()
                 .Where(m => m.PlaceName != null);
-
+            if (wikiFileNames) {
+                allMaps = _Realm.GameData.GetSheet<Xiv.Map>();
+            }
+            var maxLen = allMaps.Count();
+            int i = 1;
             var fileSet = new Dictionary<string, int>();
             foreach (var map in allMaps) {
-                var img = map.MediumImage;
-                if (img == null)
+                if (map == null) {
+                    OutputInformation($"[ {i} / {maxLen}] Null, Bypassed.");
+                    ++i;
                     continue;
+                }
+                var img = map.MediumImage;
+                if (img == null) {
+                    OutputInformation($"[ {i} / {maxLen}] has no Medium Image, Bypassed.");
+                    ++i;
+                    continue;
+                }
+                    
 
                 var outPathSb = new StringBuilder("ui/map/");
                 if(rawFileNames) {
                     outPathSb.AppendFormat("{0}/{1}", map.Id.ToString().Split('/')[0], map.Id.ToString().Replace("/", "."));
                     outPathSb.Append(FormatToExtension(format));
-                } else {
+                } else if (wikiFileNames) {
+                    outPathSb.Append("source/");
+                    outPathSb.Append(map.Id.ToString().Replace('/', '_'));
+                    outPathSb.Append(FormatToExtension(format));
+                }
+                else {
                     var territoryName = map.TerritoryType?.Name?.ToString();
                     if (!string.IsNullOrEmpty(territoryName)) {
                         if (territoryName.Length < 3) {
@@ -75,10 +97,19 @@ namespace SaintCoinach.Cmd.Commands {
                 if (!outFile.Directory.Exists)
                     outFile.Directory.Create();
 
+                if (outFile.Exists) {
+                    OutputInformation($"[ {i} / {maxLen}] {map.Id.ToString()}, Already Exported.");
+                    ++i;
+                    continue;
+                }
+
                 img.Save(outFile.FullName, format);
+                OutputInformation($"[ {i} / {maxLen}] {map.Id.ToString()}, exported.");
                 ++c;
+                ++i;
             }
             OutputInformation($"{c} maps saved");
+            
         }
         
         static string FormatToExtension(ImageFormat format) {
