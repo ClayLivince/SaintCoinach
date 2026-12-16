@@ -8,15 +8,6 @@ namespace SaintCoinach.Xiv {
     ///     Class representing a territory (zone).
     /// </summary>
     public class TerritoryType : XivRow {
-        #region Static
-
-        /// <summary>
-        ///     Mappings of special weather rates.
-        /// </summary>
-        private static Dictionary<int, WeatherRate> WeatherGroups;
-
-        #endregion
-
         #region Fields
 
         /// <summary>
@@ -74,22 +65,7 @@ namespace SaintCoinach.Xiv {
                 if (_WeatherRate != null) return _WeatherRate;
 
                 var rateKey = AsInt32("WeatherRate");
-                try { 
-                    return _WeatherRate = Sheet.Collection.GetSheet<WeatherRate>()[rateKey];
-                } catch (KeyNotFoundException notFound) {
-
-                    // Weather Groups seems already deprecated
-
-                    /*
-                    if (WeatherGroups == null)
-                        WeatherGroups = BuildWeatherGroups();
-
-                    if (!WeatherGroups.TryGetValue(rateKey, out _WeatherRate))
-                        _WeatherRate = Sheet.Collection.GetSheet<WeatherRate>()[rateKey];
-                    return _WeatherRate;
-                    */
-                    throw;
-                }
+                return _WeatherRate = Sheet.Collection.GetSheet<WeatherRate>()[rateKey];
             }
         }
 
@@ -115,18 +91,6 @@ namespace SaintCoinach.Xiv {
 
             // Fallback to the default map.  This may not be accurate.
             return Map;
-        }
-
-        private Dictionary<int, WeatherRate> BuildWeatherGroups() {
-            var map = new Dictionary<int, WeatherRate>();
-            foreach (var weatherGroup in Sheet.Collection.GetSheet2("WeatherGroup")) {
-                // Not sure what the other rows are used for.
-                if (weatherGroup.Key != 0)
-                    continue;
-
-                map[weatherGroup.ParentRow.Key] = (WeatherRate)weatherGroup["WeatherRate"];
-            }
-            return map;
         }
 
         private Dictionary<uint, Map> BuildMapIndex() {
