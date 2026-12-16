@@ -40,6 +40,25 @@ namespace SaintCoinach.Xiv {
 
         #endregion
 
+        protected IEnumerable<IContentReward> TomestoneRewards(bool roulette) {
+            var rules = LegacyRules.Data;
+            var items = Sheet.Collection.GetSheet<Item>();
+            foreach (var column in new[] { "A", "B", "C" }) {
+                var role = rules.Lookup("rewardTomestones", column);
+                if (role == null || rules.Id("tomestoneSlots", role) is not int slot ||
+                    Sheet.Collection.Tomestones.ResolveSlot(slot) is not int id || !items.ContainsRow(id)) continue;
+                var single = roulette ? "Reward{Tome" + column + "}" : "FinalBossCurrency" + column;
+                var amount = Sheet.Header.FindColumn(single) == null ? 0 : AsInt32(single);
+                if (!roulette) {
+                    var prefix = "BossCurrency" + column + "[";
+                    foreach (var field in Sheet.Header.Columns)
+                        if (field.Name?.StartsWith(prefix, StringComparison.Ordinal) == true)
+                            amount += Convert.ToInt32(GetRaw(field.Index));
+                }
+                if (amount > 0) yield return new ContentReward(items[id], amount);
+            }
+        }
+
         #region Constructors
 
         /// <summary>

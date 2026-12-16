@@ -6,51 +6,6 @@ namespace SaintCoinach.Xiv {
     ///     Class representing a listing in a <see cref="SpecialShop" />.
     /// </summary>
     public class SpecialShopListing : IShopListing {
-        #region Currency
-
-        private static Dictionary<int, int> _Currencies = new Dictionary<int, int>() {
-            { 1, 28 },
-            { 2, 33913 },
-            { 4, 33914 },
-            { 6, 41784 },
-            { 7, 41785 }
-        };
-
-        private static Dictionary<int, int> _Tomestones;
-
-        private void BuildTomestones() {
-            // Tomestone currencies rotate across patches.
-            // These keys correspond to currencies A, B, and C.
-            var sTomestonesItems = SpecialShop.Sheet.Collection.GetSheet<TomestonesItem>()
-                .Where(t => t.Tomestone.Key > 0)
-                .OrderBy(t => t.Tomestone.Key)
-                .ToArray();
-
-            _Tomestones = new Dictionary<int, int>();
-
-            for (int i = 0; i < sTomestonesItems.Length; i++) {
-                _Tomestones[i + 1] = sTomestonesItems[i].Item.Key;
-            }
-        }
-
-        private static int GetCurrency(int key) {
-            if (_Currencies.ContainsKey(key)) {
-                return _Currencies[key];
-            }
-            return key;
-        }
-
-        private static int GetTomestoneCoveredCurrency(int key) {
-            if (key <= 3) {
-                return _Tomestones[key];
-            }
-            else {
-                return GetCurrency(key);
-            }
-        }
-
-        #endregion
-
         #region Fields
 
         /// <summary>
@@ -125,40 +80,8 @@ namespace SaintCoinach.Xiv {
 
                 var hq = shop.AsBoolean("HQ{Cost}", index, i);
 
-                int res = item.Key;
-                if (item.Key < 8) {
-                    switch (UseCurrencyType) {
-                        case 16:
-                            res = _Currencies[item.Key];
-                            break;
-                        case 8:
-                            res = 1;
-                            break;
-                        case 4:
-                        case 2:
-                            if (_Tomestones == null) {
-                                BuildTomestones();
-                            }
-                            res = _Tomestones[item.Key];
-                            break;
-                    }
-                }
-
-                if (SpecialShop.Key == 1770637 || SpecialShop.Key == 1770310) {
-                    res = GetCurrency(item.Key);
-                }
-                else if (SpecialShop.Key == 1770446 || SpecialShop.Key == 1769500 || (SpecialShop.Key == 1770699 && item.Key < 10)) {
-                    res = GetTomestoneCoveredCurrency(item.Key);
-                }
-                else {
-                    if (UseCurrencyType == 16 && item.Key != 25) {
-                        res = GetCurrency(item.Key);
-                    }
-
-                    if ((UseCurrencyType == 2) && item.Key < 10) {
-                        res = GetTomestoneCoveredCurrency(item.Key);
-                    }
-                }
+                int res = ShopCurrency.ResolveLegacy(shop.Key, UseCurrencyType, item.Key,
+                    key => shop.Sheet.Collection.Tomestones.SlotOrItem(key));
 
                 if (res != item.Key) {
                     hq = false;

@@ -44,24 +44,7 @@ namespace SaintCoinach.Xiv {
         /// Gets the rewards received upon completing the current content.
         /// </summary>
         /// <value>The rewards received upon completing the current content.</value>
-        public override IEnumerable<IContentReward> FixedRewards {
-            get {
-                // XXX: Magic numbers here
-                const int SoldieryItemKey = 26;
-                const int PoeticsItemKey = 28;
-
-                var sold = AsInt32("Reward{Soldiery}");
-                var poe = AsInt32("Reward{Poetics}");
-                if (sold == 0 && poe == 0)
-                    yield break;
-
-                var items = Sheet.Collection.GetSheet<Item>();
-                if (sold != 0)
-                    yield return new ContentReward(items[SoldieryItemKey], sold);
-                if (poe != 0)
-                    yield return new ContentReward(items[PoeticsItemKey], poe);
-            }
-        }
+        public override IEnumerable<IContentReward> FixedRewards => TomestoneRewards(true);
 
         #endregion
 

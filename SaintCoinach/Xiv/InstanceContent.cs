@@ -65,31 +65,8 @@ namespace SaintCoinach.Xiv {
         /// Gets the rewards received over the course of the duty.
         /// </summary>
         /// <value>The rewards received over the course of the duty.</value>
-        public override IEnumerable<IContentReward> FixedRewards {
-            get {
-                // XXX: Magic numbers here
-                const int TomestoneAKey = 3;    // Poetics
-                const int TomestoneBKey = 8;    // Verity
-                const int CurrencyCount = 5;
+        public override IEnumerable<IContentReward> FixedRewards => TomestoneRewards(false);
 
-                var tomestones = Sheet.Collection.GetSheet<TomestonesItem>();
-
-                var tomeA = tomestones[TomestoneAKey].Item;
-                var tomeB = tomestones[TomestoneBKey].Item;
-
-                var sumA = 0;
-                var sumB = 0;
-                for (var i = 0; i < CurrencyCount; ++i) {
-                    sumA += AsInt32("BossCurrencyA", i);
-                    sumB += AsInt32("BossCurrencyB", i);
-                }
-
-                if (sumA != 0)
-                    yield return new ContentReward(tomeA, sumA);
-                if (sumB != 0)
-                    yield return new ContentReward(tomeB, sumB);
-            }
-        }
 
         public BNpcBase Boss { get { return As<BNpcBase>("BNpcBase{Boss}"); } }
 

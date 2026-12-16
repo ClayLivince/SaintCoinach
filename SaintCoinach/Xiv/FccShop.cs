@@ -54,7 +54,7 @@ namespace SaintCoinach.Xiv {
 
         const int ItemCount = 10;
         private IShopListing[] BuildShopListings() {
-            const int CostItem = 6559;  // TODO: This is the company chest. Because there's no item for FC credit. :(
+            if (LegacyRules.Data.Id("currencyItems", "companyCreditProxy") is not int CostItem) return Array.Empty<IShopListing>();
 
             var costItem = Sheet.Collection.GetSheet<Item>()[CostItem];
             var listings = new List<IShopListing>();

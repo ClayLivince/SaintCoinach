@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 
 using SaintCoinach.Ex.Relational.Definition;
 using SaintCoinach.IO;
@@ -21,7 +23,28 @@ namespace SaintCoinach.Ex.Relational {
 
         #region Constructor
 
-        public RelationalExCollection(PackCollection packCollection) : base(packCollection) { }
+        private readonly Lazy<TomestoneIndex> _tomestones;
+        internal TomestoneIndex Tomestones => _tomestones.Value;
+
+        public RelationalExCollection(PackCollection packCollection) : base(packCollection) {
+            _tomestones = new Lazy<TomestoneIndex>(() => new TomestoneIndex(GetSheet("TomestonesItem")));
+        }
+
+        // Store IDs only. Linked Item rows must come from the requesting collection.
+        internal sealed class TomestoneIndex {
+            private readonly Dictionary<int, int> _rewards = new();
+
+            internal TomestoneIndex(IRelationalSheet sheet) {
+                foreach (IRelationalRow row in sheet) {
+                    int reward = Convert.ToInt32(row.GetRaw("Tomestones"));
+                    if (reward > 0) _rewards[reward] = Convert.ToInt32(row.GetRaw("Item"));
+                }
+            }
+
+            internal int RewardOrItem(int key) => _rewards.GetValueOrDefault(key, key);
+            internal int SlotOrItem(int key) => RewardOrItem(key);
+            internal int? ResolveSlot(int key) => _rewards.TryGetValue(key, out var item) ? item : null;
+        }
 
         #endregion
 
