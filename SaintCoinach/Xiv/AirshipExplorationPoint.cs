@@ -11,12 +11,6 @@ namespace SaintCoinach.Xiv {
         public Text.XivString Name { get { return AsString("Name"); } }
         public Text.XivString ShortName { get { return AsString("Name{Short}"); } }
 
-        public int RequiredLevel { get { return AsInt32("RequiredLevel"); } }
-
-        public int RequiredFuel { get { return AsInt32("RequiredFuel"); } }
-
-        public TimeSpan Duration { get { return TimeSpan.FromMinutes(AsInt32("Duration<min>")); } }
-
         public int ExpReward { get { return AsInt32("ExpReward"); } }
 
         #endregion

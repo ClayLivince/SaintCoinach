@@ -228,6 +228,7 @@ namespace SaintCoinach.Xiv {
 
         #endregion
 
+        [Obsolete("Legacy crafting formula is unverified. Do not use for new exports.")]
         public int BaseProgress(int craftsmanship, int crafterLevel) {
             var diff = GetCraftLevelDifference(crafterLevel);
             if (diff == null)
@@ -239,6 +240,7 @@ namespace SaintCoinach.Xiv {
                 * diff.ProgressFactor / 100;
         }
 
+        [Obsolete("Legacy crafting formula is unverified. Do not use for new exports.")]
         public int BaseQuality(int control, int crafterLevel) {
             var diff = GetCraftLevelDifference(crafterLevel);
             if (diff == null)
