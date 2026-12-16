@@ -15,6 +15,7 @@
     <DebugType>pdbonly</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="$(SchemaRoot)/src/SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
     <ProjectReference Include="..\DotSquish\DotSquish.csproj" />
   </ItemGroup>
   <!--

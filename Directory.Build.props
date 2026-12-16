@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)SaintCoinach/SchemaPath.user" Condition="Exists('$(MSBuildThisFileDirectory)SaintCoinach/SchemaPath.user')" />
+  <PropertyGroup>
+    <SchemaRoot Condition="'$(SchemaRoot)' == ''">$(MSBuildThisFileDirectory)../SaintCoinach.Schema</SchemaRoot>
+    <DefinitionRoot Condition="'$(DefinitionRoot)' == ''">$(SchemaRoot)/definitions/Definitions</DefinitionRoot>
+    <!-- The shared project lives outside this solution. Preserve Release for project references. -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+</Project>
