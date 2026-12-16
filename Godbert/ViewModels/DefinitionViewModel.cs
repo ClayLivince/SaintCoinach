@@ -38,6 +38,13 @@ namespace Godbert.ViewModels {
 
         public bool IsServerConfigured => SyncClient.IsConfigured;
 
+        private bool scanStarted;
+        public void EnsureScan() {
+            if (scanStarted) return;
+            scanStarted = true;
+            DriftRepository.Initialize();
+        }
+
         public DefinitionViewModel(MainViewModel parent) {
             Parent = parent;
             DriftRepository = new DefinitionDriftRepository(parent);

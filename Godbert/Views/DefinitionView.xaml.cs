@@ -9,6 +9,10 @@ namespace Godbert.Views {
     public partial class DefinitionView : UserControl {
         public DefinitionView() {
             InitializeComponent();
+            Loaded += (_, _) => (DataContext as DefinitionViewModel)?.EnsureScan();
+            DataContextChanged += (_, _) => {
+                if (IsLoaded) (DataContext as DefinitionViewModel)?.EnsureScan();
+            };
         }
 
         private static T FindAncestor<T>(DependencyObject start) where T : DependencyObject {

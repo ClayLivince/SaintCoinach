@@ -40,6 +40,11 @@ namespace Godbert {
             
         }
 
+        protected override void OnClosed(EventArgs e) {
+            if (DataContext is MainViewModel vm) vm.V2.Dispose();
+            base.OnClosed(e);
+        }
+
         protected override void OnClosing(CancelEventArgs e) {
             base.OnClosing(e);
 

@@ -100,30 +100,20 @@ namespace Godbert.ViewModels {
         }
 
         public MainViewModel(ARealmReversed realm) {
+            ClientType = ClientTypeExtensions.AvailableLanguages.First(pair => pair.Value.Contains(realm.GameData.ActiveLanguage)).Key;
             Initialize(realm);
         }
 
         void InitializeRealm() {
-            NotSupportedException lastException = null;
-
-            foreach (ClientType clientType in Enum.GetValues(typeof(ClientType))) {
-                try {
-                    var realm = new ARealmReversed(Properties.Settings.Default.GamePath, clientType.GetFirstLanguage());
-                    ClientType = clientType;
-                    Initialize(realm);
-                    lastException = null;
-                    break;
-                }
-                catch (NotSupportedException e) {
-                    lastException = e;
-                    continue;
-                }
-            }
-
-            if (lastException != null) {
-                throw new AggregateException(new[] { lastException });
-            }
+            var path = Properties.Settings.Default.GamePath;
+            using var packs = new SaintCoinach.IO.PackCollection(Path.Combine(path, "game", "sqpack"));
+            var installed = new SaintCoinach.Ex.ExCollection(packs).GetInstalledLanguages("Item");
+            ClientType = ClientTypeExtensions.AvailableLanguages.First(pair => pair.Value.Any(installed.Contains)).Key;
+            var language = ClientType.GetAvailableLanguages().First(installed.Contains);
+            Initialize(new ARealmReversed(path, language));
         }
+
+        public V2BrowserModel V2 { get; } = new V2BrowserModel();
 
         void Initialize(ARealmReversed realm) {
             PatchDatabase.Load();
@@ -139,8 +129,7 @@ namespace Godbert.ViewModels {
             Data = new DataViewModel(Realm, this);
             Image = new ImageViewModel(Realm, this);
             Definition = new DefinitionViewModel(this);
-            Definition.DriftRepository.Initialize();
-            Definition.CheckForUpdatesOnLaunch();
+            _ = V2.LoadAsync(realm.GameDirectory.FullName);
 
             OnPropertyChanged(() => Realm);
             OnPropertyChanged(() => EngineHelper);
@@ -178,6 +167,10 @@ namespace Godbert.ViewModels {
         public ICommand IconHQCommand { get { return _IconHQCommand ?? (_IconHQCommand = new Commands.DelegateCommand(OnIconHQ)); } }
 
         private void OnLanguage(SaintCoinach.Ex.Language newLanguage) {
+            if (Realm == null || !Realm.GameData.GetInstalledLanguages("Item").Contains(newLanguage)) {
+                LogToView($"Language {newLanguage} is unavailable on this client.");
+                return;
+            }
             Realm.GameData.ActiveLanguage = newLanguage;
 
             OnPropertyChanged(() => IsEnglish);
@@ -194,10 +187,12 @@ namespace Godbert.ViewModels {
         }
 
         private void OnGameLocation() {
+            var previous = Properties.Settings.Default.GamePath;
             Properties.Settings.Default.GamePath = null;
-            Properties.Settings.Default.Save();
-
-            RequestGamePath();
+            if (!RequestGamePath()) {
+                Properties.Settings.Default.GamePath = previous;
+                return;
+            }
             SetStatusLoading("Initiating...", -1);
             InitializeRealm();
 

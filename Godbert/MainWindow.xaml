@@ -138,6 +138,7 @@
 
                             </Grid>
                         </GroupBox>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding V2.Status}" Margin="10,4" TextWrapping="Wrap"/>
                         <Expander Header="Log Console" Margin="{StaticResource StartupCommonMargin}">
                             <GroupBox Header="Logs" DockPanel.Dock="Top" Margin="0 20" Padding="{StaticResource StartupCommonPadding}">
                                 <DockPanel LastChildFill="True">
@@ -153,13 +154,16 @@
                     </DockPanel>
                 </ScrollViewer>
             </TabItem>
+            <TabItem Header="V2 sheets" DataContext="{Binding V2}">
+                <views:V2Browser/>
+            </TabItem>
             <TabItem Header="Data" DataContext="{Binding Path=Data}">
                 <views:DataView />
             </TabItem>
             <TabItem Header="UI" DataContext="{Binding Path=Image}">
                 <views:ImageView />
             </TabItem>
-            <TabItem Header="Definition" DataContext="{Binding Path=Definition}">
+            <TabItem Header="Legacy definition" DataContext="{Binding Path=Definition}">
                 <views:DefinitionView />
             </TabItem>
             <TabItem Header="3D">
