@@ -6,13 +6,8 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Ex.Variant1 {
     using Relational;
-    using System.Collections.Concurrent;
 
     public class RelationalDataRow : DataRow, IRelationalDataRow {
-        #region Fields
-        private ConcurrentDictionary<string, WeakReference<object>> _ValueReferences = new ConcurrentDictionary<string, WeakReference<object>>();
-        #endregion
-
         public new IRelationalDataSheet Sheet { get { return (IRelationalDataSheet)base.Sheet; } }
 
         public override string ToString() {
@@ -39,17 +34,7 @@ namespace SaintCoinach.Ex.Variant1 {
             }
         }
 
-        public object this[string columnName] {
-            get {
-                var valRef = _ValueReferences.GetOrAdd(columnName, c => new WeakReference<object>(GetColumnValue(c)));
-                if (valRef.TryGetTarget(out var val))
-                    return val;
-
-                val = GetColumnValue(columnName);
-                valRef.SetTarget(val);
-                return val;
-            }
-        }
+        public object this[string columnName] => GetColumnValue(columnName);
 
         private object GetColumnValue(string columnName) {
             var col = Sheet.Header.FindColumn(columnName);

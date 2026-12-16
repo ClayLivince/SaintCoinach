@@ -11,10 +11,7 @@ namespace SaintCoinach.Ex.Variant2 {
         public new IRelationalDataSheet Sheet { get { return (IRelationalDataSheet)base.Sheet; } }
 
         public override string ToString() {
-            var defCol = Sheet.Header.DefaultColumn;
-            return defCol == null
-                       ? string.Format("{0}#{1}", Sheet.Header.Name, Key)
-                       : string.Format("{0}", GetSubRow(defCol.Index).DefaultValue);
+            return DefaultValue?.ToString() ?? $"{Sheet.Header.Name}#{Key}";
         }
 
         #region Constructors
@@ -29,8 +26,8 @@ namespace SaintCoinach.Ex.Variant2 {
 
         public object DefaultValue {
             get {
-                var defCol = Sheet.Header.DefaultColumn;
-                return defCol == null ? null : this[defCol.Index];
+                // Only a singleton group has an unambiguous scalar display value.
+                return SubRowCount == 1 ? SubRows.First().DefaultValue : null;
             }
         }
 
