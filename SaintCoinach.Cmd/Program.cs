@@ -6,22 +6,16 @@ using Tharga.Console.Commands;
 using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd {
-    class ConsoleProgressReporter : IProgress<Ex.Relational.Update.UpdateProgress> {
-
-        #region IProgress<UpdateProgress> Members
-
-        public void Report(Ex.Relational.Update.UpdateProgress value) {
-            Console.WriteLine(value);
-        }
-
-        #endregion
-    }
     class Program {
         private static void Main(string[] args) {
+            if (args.Length > 0 && args[0].Equals("v2", StringComparison.OrdinalIgnoreCase)) {
+                Environment.ExitCode = V2Command.Run(args[1..]);
+                return;
+            }
             var dataPath = Properties.Settings.Default.DataPath;
             var version = "global";
             var lang = Ex.Language.English;
-            bool UpdateDisabled = true;
+
 
             if (args.Length > 1) {
                 dataPath = args[0];
@@ -48,54 +42,20 @@ namespace SaintCoinach.Cmd {
                 return;
             }
 
-            // Pull the latest shared definitions before the realm reads them (public, no auth).
-            DefinitionUpdater.UpdateOnStartup();
-
+            using var packs = new IO.PackCollection(System.IO.Path.Combine(dataPath, "game", "sqpack"));
+            var available = new Ex.ExCollection(packs).GetInstalledLanguages("Item");
+            if (!available.Contains(lang)) lang = available.First();
+            version = lang switch {
+                Ex.Language.ChineseSimplified => "cn",
+                Ex.Language.TraditionalChinese => "tc",
+                Ex.Language.Korean => "ko",
+                _ => ""
+            };
+            V2Command.PrintCompatibility(dataPath, lang);
             var realm = new ARealmReversed(dataPath, $"SaintCoinach.{version}.History.zip", lang, version);
             realm.Packs.GetPack(new IO.PackIdentifier("exd", IO.PackIdentifier.DefaultExpansion, 0)).KeepInMemory = true;
+            Console.WriteLine($"Game {realm.GameVersion}, {lang}, legacy commands using definitions {realm.DefinitionVersion}.");
 
-            Console.WriteLine("Client version: {0}", version);
-            Console.WriteLine("Game version: {0}", realm.GameVersion);
-            Console.WriteLine("Definition version: {0}", realm.DefinitionVersion);
-
-            Ex.Language targetLanguage = Ex.Language.English;
-            string clientType = "SquareEnix";
-
-            Dictionary<Ex.Language, string> langToTest = new Dictionary<Ex.Language, string>() {
-                { Ex.Language.ChineseSimplified, "Shanda" },
-                { Ex.Language.TraditionalChinese, "Userjoy" },
-                { Ex.Language.Korean, "ACTOZ" },
-                { Ex.Language.English, "SquareEnix" }
-            };
-
-            foreach (Ex.Language testLang in langToTest.Keys) {
-                try {
-                    realm.GameData.ActiveLanguage = testLang;
-                    var sheet = realm.GameData.GetSheet("Action");
-                    var _nd = sheet.Count;
-                    targetLanguage = testLang;
-                    clientType = langToTest[targetLanguage];
-                } catch (Exception) {
-
-                }
-            }
-            
-            Console.WriteLine($"Detected client type {clientType}, using {Enum.GetName(targetLanguage)}.");
-            realm.GameData.ActiveLanguage = targetLanguage;
-            
-            if (!realm.IsCurrentVersion && !UpdateDisabled) {
-                Console.Write("Update is available, perform update (Y/n)? ");
-                var updateQuery = Console.ReadLine();
-                if (string.IsNullOrEmpty(updateQuery) || string.Equals("y", updateQuery, StringComparison.OrdinalIgnoreCase)) {
-                    var stopWatch = new System.Diagnostics.Stopwatch();
-                    stopWatch.Start();
-                    realm.Update(true, new ConsoleProgressReporter());
-                    stopWatch.Stop();
-                    Console.WriteLine(stopWatch.Elapsed);
-                } else
-                    Console.WriteLine("Skipping update");
-            }
-            
             var cns = new Tharga.Console.Consoles.ClientConsole();
             var cmd = new RootCommand(cns);
 
