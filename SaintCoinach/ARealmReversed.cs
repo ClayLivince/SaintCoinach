@@ -20,7 +20,9 @@ namespace SaintCoinach {
     /// <summary>
     ///     Central class for accessing game assets.
     /// </summary>
-    public class ARealmReversed {
+    public class ARealmReversed : IDisposable {
+        public void Dispose() => _Packs.Dispose();
+
         #region Static
 
         /// <summary>
@@ -160,7 +162,7 @@ namespace SaintCoinach {
         /// </summary>
         /// <param name="gamePath">Directory path to the game installation.</param>
         /// <param name="language">Initial language to use.</param>
-        public ARealmReversed(string gamePath, Language language) : this(new DirectoryInfo(gamePath), new FileInfo(DefaultStateFile), language, null, "") { }
+        public ARealmReversed(string gamePath, Language language) : this(new DirectoryInfo(gamePath), new FileInfo(DefaultStateFile), language, "") { }
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="ARealmReversed" /> class.
@@ -168,7 +170,7 @@ namespace SaintCoinach {
         /// <param name="gamePath">Directory path to the game installation.</param>
         /// <param name="storePath">Path to the file used for storing definitions and history.</param>
         /// <param name="language">Initial language to use.</param>
-        public ARealmReversed(string gamePath, string storePath, Language language) : this(new DirectoryInfo(gamePath), new FileInfo(storePath), language, null, "") { }
+        public ARealmReversed(string gamePath, string storePath, Language language) : this(new DirectoryInfo(gamePath), new FileInfo(storePath), language, "") { }
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="ARealmReversed" /> class.
@@ -176,17 +178,7 @@ namespace SaintCoinach {
         /// <param name="gamePath">Directory path to the game installation.</param>
         /// <param name="storePath">Path to the file used for storing definitions and history.</param>
         /// <param name="language">Initial language to use.</param>
-        /// <param name="libraPath">Path to the Libra Eorzea database file.</param>
-        public ARealmReversed(string gamePath, string storePath, Language language, string libraPath) : this(new DirectoryInfo(gamePath), new FileInfo(storePath), language, new FileInfo(libraPath), "") { }
-
-        /// <summary>
-        ///     Initializes a new instance of the <see cref="ARealmReversed" /> class.
-        /// </summary>
-        /// <param name="gamePath">Directory path to the game installation.</param>
-        /// <param name="storePath">Path to the file used for storing definitions and history.</param>
-        /// <param name="language">Initial language to use.</param>
-        /// <param name="libraPath">Path to the Libra Eorzea database file.</param>
-        public ARealmReversed(string gamePath, string storePath, Language language, string libraPath, string version) : this(new DirectoryInfo(gamePath), new FileInfo(storePath), language, libraPath == null ? null : new FileInfo(libraPath), version) { }
+        public ARealmReversed(string gamePath, string storePath, Language language, string version) : this(new DirectoryInfo(gamePath), new FileInfo(storePath), language, version) { }
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="ARealmReversed" /> class.
@@ -194,8 +186,7 @@ namespace SaintCoinach {
         /// <param name="gameDirectory">Directory of the game installation.</param>
         /// <param name="storeFile">File used for storing definitions and history.</param>
         /// <param name="language">Initial language to use.</param>
-        /// <param name="libraFile">Location of the Libra Eorzea database file, or <c>null</c> if it should not be used.</param>
-        public ARealmReversed(DirectoryInfo gameDirectory, FileInfo storeFile, Language language, FileInfo libraFile, string version) {
+        public ARealmReversed(DirectoryInfo gameDirectory, FileInfo storeFile, Language language, string version) {
 
             // Fix for being referenced in a .Net Core 2.1+ application (https://stackoverflow.com/questions/50449314/ibm437-is-not-a-supported-encoding-name => https://stackoverflow.com/questions/44659499/epplus-error-reading-file)
             // PM> dotnet add package System.Text.Encoding.CodePages
@@ -221,26 +212,31 @@ namespace SaintCoinach {
                 default:
                     throw new NotSupportedException($"Unknown client type {version}!");
             }
-            _GameData = new XivCollection(Packs, libraFile, client) {
-                ActiveLanguage = language
-            };
+            try {
+                _GameData = new XivCollection(Packs, client) {
+                    ActiveLanguage = language
+                };
 
-            _GameVersion = File.ReadAllText(Path.Combine(gameDirectory.FullName, "game", "ffxivgame.ver"));
-            _StateFile = storeFile;
-            if (version == "global")
-                version = "";
+                _GameVersion = File.ReadAllText(Path.Combine(gameDirectory.FullName, "game", "ffxivgame.ver"));
+                _StateFile = storeFile;
+                if (version == "global")
+                    version = "";
 
-            if (string.IsNullOrEmpty(version))
-                _GameData.Definition = ReadDefinition();
-            else
-                _GameData.Definition = ReadDefinition(version);
+                if (string.IsNullOrEmpty(version))
+                    _GameData.Definition = ReadDefinition();
+                else
+                    _GameData.Definition = ReadDefinition(version);
 
-            using (var zipFile = new ZipFile(StateFile.FullName, ZipEncoding)) {
-                if (!zipFile.ContainsEntry(VersionFile))
-                    Setup(zipFile);
+                using (var zipFile = new ZipFile(StateFile.FullName, ZipEncoding)) {
+                    if (!zipFile.ContainsEntry(VersionFile))
+                        Setup(zipFile);
+                }
+
+                _GameData.Definition.Compile();
+            } catch {
+                _Packs.Dispose();
+                throw;
             }
-
-            _GameData.Definition.Compile();
         }
 
         #endregion
@@ -458,7 +454,7 @@ namespace SaintCoinach {
             try {
                 using (var zip = new ZipFile(StateFile.FullName, ZipEncoding)) {
                     tempPath = ExtractPacks(zip, previousVersion);
-                    var previousPack = new PackCollection(Path.Combine(tempPath, previousVersion));
+                    using var previousPack = new PackCollection(Path.Combine(tempPath, previousVersion));
                     previousPack.GetPack(exdPackId).KeepInMemory = true;
 
                     RelationDefinition previousDefinition;

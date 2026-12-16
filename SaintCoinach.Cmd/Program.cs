@@ -51,7 +51,7 @@ namespace SaintCoinach.Cmd {
             // Pull the latest shared definitions before the realm reads them (public, no auth).
             DefinitionUpdater.UpdateOnStartup();
 
-            var realm = new ARealmReversed(dataPath, $"SaintCoinach.{version}.History.zip", lang, @"app_data.sqlite", version);
+            var realm = new ARealmReversed(dataPath, $"SaintCoinach.{version}.History.zip", lang, version);
             realm.Packs.GetPack(new IO.PackIdentifier("exd", IO.PackIdentifier.DefaultExpansion, 0)).KeepInMemory = true;
 
             Console.WriteLine("Client version: {0}", version);

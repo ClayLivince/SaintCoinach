@@ -43,37 +43,7 @@ namespace SaintCoinach.Xiv {
             return Collection.Collection.GetSheet<Level>().Where(_ => _.Object?.Key == Key).ToArray();
         }
 
-        private ILocation[] BuildLocations() {
-            var levelLocations = BuildLevels();
-
-            var coll = Collection.Collection;
-            if (!coll.IsLibraAvailable)
-                return levelLocations.Cast<ILocation>().ToArray();
-
-            var libraENpc = coll.Libra.ENpcResidents.FirstOrDefault(i => i.Key == this.Key);
-            if (libraENpc == null)
-                return levelLocations.ToArray();
-
-            var locations = new List<ILocation>();
-            locations.AddRange(levelLocations.Cast<ILocation>());
-
-            var placeNames = coll.GetSheet<PlaceName>();
-            var maps = coll.GetSheet<Map>();
-
-            if (libraENpc.Coordinates != null) {
-                foreach (var coord in libraENpc.Coordinates) {
-                    var placeName = placeNames.First(i => i.Key == coord.Item1);
-
-                    foreach (var c in coord.Item2) {
-                        // Only add if no Level exists in the same area.
-                        if (!levelLocations.Any(l => Math.Abs(l.MapX - c.X) < 1 && Math.Abs(l.MapY - c.Y) < 1 && (l.Map.LocationPlaceName == placeName || l.Map.PlaceName == placeName || l.Map.RegionPlaceName == placeName)))
-                            locations.Add(new GenericLocation(placeName, c.X, c.Y));
-                    }
-                }
-            }
-
-            return locations.ToArray();
-        }
+        private ILocation[] BuildLocations() => BuildLevels();
         #endregion
 
         public override string ToString() {
