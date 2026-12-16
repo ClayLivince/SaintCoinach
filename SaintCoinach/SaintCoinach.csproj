@@ -15,6 +15,7 @@
     <DebugType>pdbonly</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../SaintCoinach.Generator/SaintCoinach.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" />
     <ProjectReference Include="$(SchemaRoot)/src/SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
     <ProjectReference Include="..\DotSquish\DotSquish.csproj" />
   </ItemGroup>
@@ -75,4 +76,5 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="System.Drawing.Common" Version="7.0.0" />
   </ItemGroup>
+  <Import Project="GenerateSheets.targets" />
 </Project>

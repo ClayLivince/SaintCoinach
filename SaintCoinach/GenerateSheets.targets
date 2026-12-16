@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup>
+    <SheetSource>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/SaintCoinach.Sheets.g.cs</SheetSource>
+    <SheetBundle>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/SaintCoinach.Sheets.zip</SheetBundle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(DefinitionRoot)/config/*.json" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Include="$(SheetSource)" Link="Xiv/Generated/SaintCoinach.Sheets.g.cs" AutoGen="true" />
+    <EmbeddedResource Include="$(SheetBundle)" LogicalName="SaintCoinach.Sheets.zip" />
+  </ItemGroup>
+  <Target Name="PrepareSheetGeneration" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <SheetGenerator>$(MSBuildProjectDirectory)/../SaintCoinach.Generator/bin/$(Configuration)/net10.0/SaintCoinach.Generator.dll</SheetGenerator>
+      <SheetInputs>$(IntermediateOutputPath)SaintCoinach.Sheets.inputs</SheetInputs>
+    </PropertyGroup>
+    <ItemGroup>
+      <DefinitionFiles Include="$(DefinitionRoot)/*.json;$(DefinitionRoot)/layouts/*.json" />
+      <FileWrites Include="$(SheetSource);$(SheetInputs);$(SheetBundle)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(SheetInputs)" Lines="@(DefinitionFiles)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="GenerateSheets" BeforeTargets="PrepareResourceNames;CoreCompile" DependsOnTargets="PrepareSheetGeneration"
+          Inputs="$(SheetInputs);@(DefinitionFiles);$(SheetGenerator);$(MSBuildThisFileDirectory)GenerateSheets.targets;$(MSBuildProjectDirectory)/../SaintCoinach.Generator/bin/$(Configuration)/net10.0/SaintCoinach.Definitions.dll"
+          Outputs="$(SheetSource);$(SheetBundle)">
+    <Exec Command="dotnet &quot;$(SheetGenerator)&quot; &quot;$(DefinitionRoot)&quot; &quot;$(SheetSource)&quot; &quot;$(SheetBundle)&quot;" />
+  </Target>
+</Project>
