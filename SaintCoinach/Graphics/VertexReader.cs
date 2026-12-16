@@ -18,7 +18,10 @@ namespace SaintCoinach.Graphics {
             return vertex;
         }
         static void ReadElement(byte[] buffer, VertexFormatElement element, int offset, ref Vertex vertex) {
-            var data = ReadData(buffer, element.DataType, offset + element.Offset);
+            var type = element.DataType;
+            if (type == VertexDataType.UInt && element.Attribute == VertexAttribute.BlendWeights)
+                type = VertexDataType.ByteFloat4;
+            var data = ReadData(buffer, type, offset + element.Offset);
 
             switch (element.Attribute) {
                 case VertexAttribute.BlendIndices:
@@ -113,7 +116,7 @@ namespace SaintCoinach.Graphics {
                 case VertexDataType.Single4:
                     return buffer.ToStructure<Vector4>(offset);
                 default:
-                    throw new NotSupportedException();
+                    throw new NotSupportedException($"Unsupported vertex type {type}.");
             }
         }
     }

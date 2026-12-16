@@ -64,10 +64,6 @@ namespace SaintCoinach.Graphics {
         private void Build() {
             const int DefinitionPart = 1;
 
-            // osg and bil_*_base.mdl workaround
-            // These models contain an extra 120 bytes after model headers
-            bool isOsg = File.Path.Contains("/osg_");
-
             var buffer = File.GetPart(DefinitionPart);
             var stringsSize = BitConverter.ToInt32(buffer, StringsSizeOffset);
 
@@ -77,9 +73,9 @@ namespace SaintCoinach.Graphics {
             this.UnknownStructs1 = buffer.ToStructures<Unknowns.ModelStruct1>(Header.UnknownStruct1Count, ref offset);
             this.ModelHeaders = buffer.ToStructures<ModelHeader>(ModelCount, ref offset);
 
-            // Skip 120 bytes after model headers
-            if (isOsg)
-                offset += 120;
+            // Extra LOD records are indicated by the second flags byte.
+            if ((Header.Unknown3 & 0x10) != 0)
+                offset += ModelCount * 40;
 
             var availableQualities = new List<ModelQuality>();
             for (var i = 0; i < this.ModelHeaders.Length; ++i) {
@@ -106,7 +102,9 @@ namespace SaintCoinach.Graphics {
 
 
             this.BoneNames = ReadStrings(buffer, Header.BoneCount, ref offset);
-            this.BoneLists = buffer.ToStructures<Unknowns.BoneList>(Header.UnknownStruct4Count, ref offset);
+            BoneLists = File.Version == 0x01000006
+                ? ReadBoneTables(buffer, Header.UnknownStruct4Count, ref offset)
+                : buffer.ToStructures<Unknowns.BoneList>(Header.UnknownStruct4Count, ref offset);
             this.UnknownStructs5 = buffer.ToStructures<Unknowns.ModelStruct5>(Header.UnknownStruct5Count, ref offset);
             this.UnknownStructs6 = buffer.ToStructures<Unknowns.ModelStruct6>(Header.UnknownStruct6Count, ref offset);
             this.UnknownStructs7 = buffer.ToStructures<Unknowns.ModelStruct7>(Header.UnknownStruct7Count, ref offset);
@@ -126,6 +124,29 @@ namespace SaintCoinach.Graphics {
 
             BuildVertexFormats();
         }
+        // MDL v6 uses offsets measured in four-byte units from each table descriptor.
+        private static Unknowns.BoneList[] ReadBoneTables(byte[] data, int count, ref int offset)
+        {
+            int start = offset;
+            int end = checked(start + count * 4);
+            if (end > data.Length) throw new System.IO.InvalidDataException("Truncated MDL bone table directory.");
+            var tables = new Unknowns.BoneList[count];
+            for (int i = 0; i < count; i++)
+            {
+                int descriptor = start + i * 4;
+                int pos = descriptor + BitConverter.ToUInt16(data, descriptor) * 4;
+                int length = BitConverter.ToUInt16(data, descriptor + 2);
+                if (pos < start + count * 4 || pos > data.Length - length * 2)
+                    throw new System.IO.InvalidDataException("Invalid MDL bone table extent.");
+                var bones = new ushort[length];
+                Buffer.BlockCopy(data, pos, bones, 0, length * 2);
+                tables[i] = new Unknowns.BoneList { ActualCount = (uint)length, Bones = bones };
+                end = Math.Max(end, pos + ((length + 1) & ~1) * 2);
+            }
+            offset = end;
+            return tables;
+        }
+
         private void BuildVertexFormats() {
             const int FormatPart = 0;
 

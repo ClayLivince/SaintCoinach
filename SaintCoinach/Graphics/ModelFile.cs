@@ -15,6 +15,7 @@ namespace SaintCoinach.Graphics {
         #region Static
 
         public const int PartsCount = 0x0B;
+        public uint Version => BitConverter.ToUInt32(CommonHeader._Buffer, 0x14);
 
         #endregion
 
@@ -73,7 +74,7 @@ namespace SaintCoinach.Graphics {
         }
 
         public byte[] GetPart(int part) {
-            if (part >= PartsCount)
+            if ((uint)part >= PartsCount)
                 throw new ArgumentOutOfRangeException("part");
 
             byte[] buffer;
@@ -100,7 +101,7 @@ namespace SaintCoinach.Graphics {
             var minBlock = BitConverter.ToInt16(CommonHeader._Buffer, MinimumBlockOffset + 2 * part);
             var blockCount = BitConverter.ToInt16(CommonHeader._Buffer, BlockCountOffset + 2 * part);
 
-            var sourceStream = GetSourceStream();
+            using var sourceStream = GetSourceStream();
             byte[] buffer;
 
             using (var dataStream = new MemoryStream()) {
