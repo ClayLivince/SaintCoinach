@@ -7,7 +7,6 @@ namespace SaintCoinach.Xiv {
         #region Properties
 
         public ActionCategory ActionCategory => As<ActionCategory>();
-        public int SpellGroup => AsInt32("SpellGroup");
         public int Range => AsInt32("Range");
         public bool IsRoleAction => AsBoolean("IsRoleAction");
         public bool CanTargetSelf => AsBoolean("CanTargetSelf");
