@@ -9,7 +9,7 @@ namespace SaintCoinach.Ex.Variant2 {
     public class DataRow : DataRowBase {
         const int MetadataLength = 0x06;
 
-        private bool _IsRead;
+        private volatile bool _IsRead;
 
         private Dictionary<int, SubRow> _SubRows = new Dictionary<int, SubRow>();
 
@@ -29,6 +29,11 @@ namespace SaintCoinach.Ex.Variant2 {
             }
         }
 
+        public bool TryGetSubRow(int key, out SubRow value) {
+            if (!_IsRead) Read();
+            return _SubRows.TryGetValue(key, out value);
+        }
+
         public SubRow GetSubRow(int key) {
             if (!_IsRead) Read();
             return _SubRows[key];
@@ -38,31 +43,42 @@ namespace SaintCoinach.Ex.Variant2 {
 
         public DataRow(IDataSheet sheet, int key, int offset) : base(sheet, key, offset + MetadataLength) {
             var b = sheet.GetBuffer();
-            if (b.Length < offset + MetadataLength) throw new IndexOutOfRangeException();
+            if (offset < 0 || offset > b.Length - MetadataLength) throw new System.IO.InvalidDataException($"Invalid subrow offset {offset}.");
 
             Length = OrderedBitConverter.ToInt32(b, offset, true);
-            SubRowCount = OrderedBitConverter.ToInt16(b, offset + 4, true);
+            SubRowCount = OrderedBitConverter.ToUInt16(b, offset + 4, true);
         }
 
         #endregion
 
         protected virtual void Read() {
+            lock (_SubRows) {
+                if (_IsRead) return;
+                ReadSubRows();
+                _IsRead = true;
+            }
+        }
+
+        private void ReadSubRows() {
             _SubRows.Clear();
 
             var h = Sheet.Header;
             var b = Sheet.GetBuffer();
             var o = Offset;
+            var required = (2L + h.FixedSizeDataLength) * SubRowCount;
+            if (required > Length || Length > b.Length - (long)o)
+                throw new System.IO.InvalidDataException($"Invalid subrow span at {o}.");
             for(var i = 0; i < SubRowCount; ++i) {
-                var key = OrderedBitConverter.ToInt16(b, o, true);
+                var key = OrderedBitConverter.ToUInt16(b, o, true);
                 o += 2;
 
                 var r = new SubRow(this, key, o);
-                _SubRows.Add(key, r);
+                if (!_SubRows.TryAdd(key, r))
+                    throw new InvalidDataException($"{h.Name}#{Key}: duplicate subrow {key}.");
 
                 o += h.FixedSizeDataLength;
             }
 
-            _IsRead = true;
         }
         
         public override object this[int column] => throw new InvalidOperationException("Cannot get column on Variant 2 DataRow. Use GetSubRow instead.");

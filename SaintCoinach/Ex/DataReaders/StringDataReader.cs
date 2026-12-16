@@ -38,24 +38,27 @@ namespace SaintCoinach.Ex.DataReaders {
         /// <param name="row"><see cref="IDataRow" /> to read in.</param>
         /// <returns>Returns the value read from the given <c>row</c> and <c>column</c>.</returns>
         public override object Read(byte[] buffer, Column col, IDataRow row) {
-            var fieldOffset = GetFieldOffset(col, row);
-            var endOfFixed = row.Offset + row.Sheet.Header.FixedSizeDataLength;
+            if (row is DataRowBase data)
+                return data.DecodeString(col, buffer);
+            return row.Sheet.Collection.StringDecoder.Decode(GetBytes(buffer, col, row));
+        }
 
-            var start = endOfFixed + OrderedBitConverter.ToInt32(buffer, fieldOffset, true);
-            if (start < 0)
-                return null;
-
-            var end = start - 1;
-            while (++end < buffer.Length && buffer[end] != 0) { }
-            var len = end - start;
-
-            if (len == 0)
-                return Text.XivString.Empty;
-
-            var binaryString = new byte[len];
-            Array.Copy(buffer, start, binaryString, 0, len);
-
-            return Text.XivStringDecoder.Default.Decode(binaryString);//.ToString();
+        internal static ReadOnlySpan<byte> GetBytes(byte[] buffer, Column col, IDataRow row) {
+            int limit = row switch {
+                Variant1.DataRow single => single.Offset + single.Length,
+                Variant2.SubRow { ParentRow: Variant2.DataRow group } => group.Offset + group.Length,
+                Variant2.DataRow => throw new InvalidOperationException("Select a subrow before reading a string."),
+                _ => throw new NotSupportedException($"Unknown row type {row.GetType()}.")
+            };
+            int relative = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(buffer.AsSpan(GetFieldOffset(col, row)));
+            int start = row.Offset + row.Sheet.Header.FixedSizeDataLength;
+            if (relative < 0 || relative >= limit - start)
+                throw new System.IO.InvalidDataException($"{row.Sheet.Name}#{row.Key} column {col.Index}: string offset {relative} outside row.");
+            var bytes = buffer.AsSpan(start + relative, limit - start - relative);
+            int length = bytes.IndexOf((byte)0);
+            if (length < 0)
+                throw new System.IO.InvalidDataException($"{row.Sheet.Name}#{row.Key} column {col.Index}: unterminated string.");
+            return bytes[..length];
         }
 
         public override object Read(byte[] buffer, int offset) {

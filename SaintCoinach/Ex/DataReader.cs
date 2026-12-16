@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 
 using SaintCoinach.Ex.DataReaders;
-using SaintCoinach.Xiv;
+using System.Buffers.Binary;
 
 namespace SaintCoinach.Ex {
     /// <summary>
@@ -63,24 +63,26 @@ namespace SaintCoinach.Ex {
                     0x0003, new DelegateDataReader("byte", 1, typeof(byte), (d, o) => d[o])
                 }, {
                     0x0004,
-                    new DelegateDataReader("int16", 2, typeof(short), (d, o) => OrderedBitConverter.ToInt16(d, o, true))
+                    new DelegateDataReader("int16", 2, typeof(short), (d, o) => BinaryPrimitives.ReadInt16BigEndian(d.AsSpan(o)))
                 }, {
                     0x0005,
                     new DelegateDataReader("uint16", 2, typeof(ushort),
-                        (d, o) => OrderedBitConverter.ToUInt16(d, o, true))
+                        (d, o) => BinaryPrimitives.ReadUInt16BigEndian(d.AsSpan(o)))
                 }, {
                     0x0006,
-                    new DelegateDataReader("int32", 4, typeof(int), (d, o) => OrderedBitConverter.ToInt32(d, o, true))
+                    new DelegateDataReader("int32", 4, typeof(int), (d, o) => BinaryPrimitives.ReadInt32BigEndian(d.AsSpan(o)))
                 }, {
                     0x0007,
-                    new DelegateDataReader("uint32", 4, typeof(uint), (d, o) => OrderedBitConverter.ToUInt32(d, o, true))
+                    new DelegateDataReader("uint32", 4, typeof(uint), (d, o) => BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(o)))
                 }, {
                     0x0009,
                     new DelegateDataReader("single", 4, typeof(Single),
-                        (d, o) => OrderedBitConverter.ToSingle(d, o, true))
+                        (d, o) => BinaryPrimitives.ReadSingleBigEndian(d.AsSpan(o)))
+                }, {
+                    0x000A, new DelegateDataReader("int64", 8, typeof(long), (d, o) => BinaryPrimitives.ReadInt64BigEndian(d.AsSpan(o)))
                 }, {
                     0x000B,
-                    new DelegateDataReader("int64", 8, typeof(Quad), (d, o) => Quad.Read(d, o, true))
+                    new DelegateDataReader("uint64", 8, typeof(ulong), (d, o) => BinaryPrimitives.ReadUInt64BigEndian(d.AsSpan(o)))
                 }
             };
 

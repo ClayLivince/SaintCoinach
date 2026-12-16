@@ -15,9 +15,11 @@ namespace SaintCoinach.Ex.Variant1 {
 
         public DataRow(IDataSheet sheet, int key, int offset) : base(sheet, key, offset + MetadataLength) {
             var b = sheet.GetBuffer();
-            if (b.Length < offset + MetadataLength) throw new IndexOutOfRangeException();
+            if (offset < 0 || offset > b.Length - MetadataLength) throw new InvalidDataException($"Invalid row offset {offset}.");
 
             Length = OrderedBitConverter.ToInt32(b, offset, true);
+            if (Length < sheet.Header.FixedSizeDataLength || Length > b.Length - (long)Offset)
+                throw new InvalidDataException($"Invalid row length {Length} at {offset}.");
             var c = OrderedBitConverter.ToInt16(b, offset + 4, true);
             if (c != 1) throw new InvalidDataException();
         }

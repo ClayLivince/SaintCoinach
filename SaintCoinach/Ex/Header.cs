@@ -65,7 +65,30 @@ namespace SaintCoinach.Ex {
             Name = name;
             File = file;
 
-            Build();
+            Build(file.GetData());
+        }
+
+        private Header(string name, byte[] data) {
+            Name = name;
+            Build(data);
+        }
+
+        public static Header Parse(string name, byte[] data) => new Header(name, data);
+
+        public bool TryFindPage(int row, out Range page) {
+            int low = 0, high = _DataFileRanges.Length - 1;
+            while (low <= high) {
+                int mid = low + (high - low) / 2;
+                var range = _DataFileRanges[mid];
+                if (row < range.Start) high = mid - 1;
+                else if (row >= range.End) low = mid + 1;
+                else {
+                    page = range;
+                    return true;
+                }
+            }
+            page = default;
+            return false;
         }
 
         #endregion
@@ -73,6 +96,8 @@ namespace SaintCoinach.Ex {
         #endregion
 
         public Column GetColumn(int index) {
+            if ((uint)index >= (uint)_Columns.Length)
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"{Name} has {_Columns.Length} physical columns.");
             return _Columns[index];
         }
 
@@ -86,25 +111,31 @@ namespace SaintCoinach.Ex {
 
         #region Build
 
-        private void Build() {
+        private void Build(byte[] buffer) {
             const uint Magic = 0x46485845; // EXHF
-            const int MinimumLength = 0x2E;
+            const int MinimumLength = 0x20;
             const int FixedSizeDataLengthOffset = 0x06;
             const int VariantOffset = 0x10;
             const int DataOffset = 0x20;
 
-            var buffer = File.GetData();
+
 
             if (buffer.Length < MinimumLength)
-                throw new InvalidDataException("EXH file is too short");
+                throw new InvalidDataException($"{Name}: truncated EXH header ({buffer.Length} bytes).");
             if (OrderedBitConverter.ToUInt32(buffer, 0, false) != Magic)
-                throw new InvalidDataException("File not a EX header");
+                throw new InvalidDataException($"{Name}: missing EXHF signature.");
 
 
             FixedSizeDataLength = OrderedBitConverter.ToUInt16(buffer, FixedSizeDataLengthOffset, true);
             Variant = OrderedBitConverter.ToUInt16(buffer, VariantOffset, true);
             if (Variant != 1 && Variant != 2)
-                throw new NotSupportedException();
+                throw new NotSupportedException($"{Name}: unsupported EXH variant {Variant}.");
+
+            int required = DataOffset + 4 * OrderedBitConverter.ToUInt16(buffer, 8, true)
+                + 8 * OrderedBitConverter.ToUInt16(buffer, 10, true)
+                + 2 * OrderedBitConverter.ToUInt16(buffer, 12, true);
+            if (required > buffer.Length)
+                throw new InvalidDataException($"{Name}: EXH needs {required} bytes, found {buffer.Length}.");
 
             var currentPosition = DataOffset;
             ReadColumns(buffer, ref currentPosition);
@@ -119,7 +150,14 @@ namespace SaintCoinach.Ex {
             var count = OrderedBitConverter.ToUInt16(buffer, CountOffset, true);
             _Columns = new Column[count];
             for (var i = 0; i < count; ++i) {
-                _Columns[i] = CreateColumn(i, buffer, position);
+                try {
+                    _Columns[i] = CreateColumn(i, buffer, position);
+                } catch (NotSupportedException ex) {
+                    throw new NotSupportedException($"{Name}: column #{i}, {ex.Message}", ex);
+                }
+                var column = _Columns[i];
+                if (column.Offset + column.Reader.Length > FixedSizeDataLength)
+                    throw new InvalidDataException($"{Name}: column #{i} type 0x{column.Type:X4} at {column.Offset} needs {column.Reader.Length} bytes, row size {FixedSizeDataLength}.");
                 position += Length;
             }
         }
@@ -134,6 +172,9 @@ namespace SaintCoinach.Ex {
                 var min = OrderedBitConverter.ToInt32(buffer, position + 0x00, true);
                 var len = OrderedBitConverter.ToInt32(buffer, position + 0x04, true);
 
+                if (min < 0 || len < 0 || min > int.MaxValue - len ||
+                    (i > 0 && (min < _DataFileRanges[i - 1].End || min == _DataFileRanges[i - 1].Start)))
+                    throw new InvalidDataException($"{Name}: invalid or overlapping EXH page #{i}, start {min}, length {len}.");
                 _DataFileRanges[i] = new Range(min, len);
 
                 position += Length;
@@ -150,9 +191,12 @@ namespace SaintCoinach.Ex {
             // buffer?
 
             var count = OrderedBitConverter.ToUInt16(buffer, CountOffset, true);
+            if (count == 0) throw new InvalidDataException($"{Name}: missing EXH language entries.");
             var langs = new List<Language>();
             for (var i = 0; i < count; ++i) {
-                langs.Add(LanguageMap[buffer[position]]);
+                if (!LanguageMap.TryGetValue(buffer[position], out var language))
+                    throw new NotSupportedException($"{Name}: unsupported language {buffer[position]} at #{i}.");
+                langs.Add(language);
                 position += Length;
             }
             _AvailableLanguages = langs.Where(_ => _ != Language.Unsupported).ToArray();

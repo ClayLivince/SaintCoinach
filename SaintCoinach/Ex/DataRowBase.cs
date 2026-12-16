@@ -1,12 +1,12 @@
 ﻿using System;
-using System.Collections.Concurrent;
+using SaintCoinach.Text;
 using System.Collections.Generic;
 
 namespace SaintCoinach.Ex {
     public abstract class DataRowBase : IDataRow {
         #region Fields
 
-        private ConcurrentDictionary<int, WeakReference<object>> _ValueReferences;
+        private Dictionary<int, XivString> _strings;
 
         #endregion
 
@@ -16,7 +16,6 @@ namespace SaintCoinach.Ex {
             Sheet = sheet;
             Key = key;
             Offset = offset;
-            _ValueReferences = new ConcurrentDictionary<int, WeakReference<object>>();
         }
 
         #endregion
@@ -30,20 +29,22 @@ namespace SaintCoinach.Ex {
 
         public virtual object this[int columnIndex] {
             get {
-                if (_ValueReferences.ContainsKey(columnIndex) && _ValueReferences[columnIndex].TryGetTarget(out var value))
-                    return value;
-  
                 var column = Sheet.Header.GetColumn(columnIndex);
-                value = column.Read(Sheet.GetBuffer(), this);
+                return column.Read(Sheet.GetBuffer(), this);
+            }
+        }
 
-                _ValueReferences.AddOrUpdate(columnIndex,
-                    k => new WeakReference<object>(value),
-                    (k, r) => {
-                        r.SetTarget(value);
-                        return r;
-                    });
-  
-                return value;
+        internal XivString DecodeString(Column column, byte[] buffer) {
+            int index = column.Index;
+            var cache = System.Threading.LazyInitializer.EnsureInitialized(ref _strings);
+            lock (cache) {
+                if (cache.TryGetValue(index, out var text)) return text;
+            }
+            var bytes = DataReaders.StringDataReader.GetBytes(buffer, column, this);
+            var decoded = bytes.IsEmpty ? XivString.Empty : Sheet.Collection.StringDecoder.Decode(bytes);
+            lock (cache) {
+                if (cache.TryAdd(index, decoded)) return decoded;
+                return cache[index];
             }
         }
 

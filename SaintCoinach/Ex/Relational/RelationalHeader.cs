@@ -54,7 +54,7 @@ namespace SaintCoinach.Ex.Relational {
         #endregion
 
         public new RelationalColumn GetColumn(int index) {
-            return _Columns[index];
+            return (RelationalColumn)base.GetColumn(index);
         }
 
         public SheetDefinition GetOrCreateSheetDefinition() {

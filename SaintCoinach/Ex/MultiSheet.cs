@@ -41,9 +41,11 @@ namespace SaintCoinach.Ex {
         public ISheet<TData> GetLocalisedSheet(Language language) {
             return _LocalisedSheets.GetOrAdd(language, l => {
                 if (!Header.AvailableLanguages.Contains(l))
-                    throw new NotSupportedException();
+                    throw new NotSupportedException($"{Header.Name}: language {l} is unavailable. Available languages: {string.Join(", ", Header.AvailableLanguages)}.");
 
-                return CreateLocalisedSheet(l);
+                var sheet = CreateLocalisedSheet(l);
+                if (sheet is DataSheet<TData> data) data.LanguageSource = this;
+                return sheet;
             });
         }
 

@@ -10,10 +10,13 @@ namespace SaintCoinach.Ex {
     public partial class DataSheet<T> : IDataSheet<T> where T : IDataRow {
         #region Fields
 
-        private bool _PartialSheetsCreated = false;
-        private readonly Dictionary<Range, ISheet<T>> _PartialSheets = new Dictionary<Range, ISheet<T>>();
-        private readonly Dictionary<int, ISheet<T>> _RowToPartialSheetMap = new Dictionary<int, ISheet<T>>();
-        private readonly object _partialSheetsLock = new object();
+        private readonly ConcurrentDictionary<Range, Lazy<ISheet<T>>> _pages = new();
+
+        private ISheet<T> LoadPage(Range range) =>
+            _pages.GetOrAdd(range, static (r, owner) =>
+                new Lazy<ISheet<T>>(() => owner.CreatePartialSheet(r, owner.GetPartialFile(r))), this).Value;
+
+        private IEnumerable<ISheet<T>> Pages => Header.DataFileRanges.Select(LoadPage);
 
         #endregion
 
@@ -30,20 +33,11 @@ namespace SaintCoinach.Ex {
         public ExCollection Collection { get; private set; }
         public Header Header { get; private set; }
         public Language Language { get; private set; }
+        // Keep the weakly cached parent reachable while a caller holds a localized sheet.
+        internal IMultiSheet LanguageSource { get; set; }
 
-        public int Count {
-            get {
-                CreateAllPartialSheets();
-                return _PartialSheets.Values.Sum(_ => _.Count);
-            }
-        }
-
-        public IEnumerable<int> Keys {
-            get {
-                CreateAllPartialSheets();
-                return _RowToPartialSheetMap.Keys;
-            }
-        }
+        public int Count => Pages.Sum(page => page.Count);
+        public IEnumerable<int> Keys => Pages.SelectMany(page => page.Keys);
 
         #region IEnumerable<T> Members
 
@@ -89,41 +83,9 @@ namespace SaintCoinach.Ex {
         }
 
         protected ISheet<T> GetPartialSheet(int row) {
-            if (_RowToPartialSheetMap.ContainsKey(row))
-                return _RowToPartialSheetMap[row];
-
-            var res = Header.DataFileRanges.Where(_ => _.Contains(row)).ToArray();
-            if (!res.Any())
-                throw new ArgumentOutOfRangeException();
-
-            lock (_partialSheetsLock) {
-                var range = res.First();
-                if (!_PartialSheets.TryGetValue(range, out var partial)) {
-                    partial = CreatePartialSheet(range);
-                }
-                return partial;
-            }
-        }
-
-        private void CreateAllPartialSheets() {
-            lock (_partialSheetsLock) {
-                if (_PartialSheetsCreated)
-                    return;
-                foreach (var range in Header.DataFileRanges.Where(range => !_PartialSheets.ContainsKey(range))) {
-                    CreatePartialSheet(range);
-                }
-                _PartialSheetsCreated = true;
-            }
-        }
-
-        private ISheet<T> CreatePartialSheet(Range range) {
-            var file = GetPartialFile(range);
-
-            var partial = CreatePartialSheet(range, file);
-            _PartialSheets.Add(range, partial);
-            foreach (var key in partial.Keys)
-                _RowToPartialSheetMap.Add(key, partial);
-            return partial;
+            if (!Header.TryFindPage(row, out var page))
+                throw new KeyNotFoundException($"{Name}: no page covers row {row}.");
+            return LoadPage(page);
         }
 
         #endregion
@@ -139,9 +101,7 @@ namespace SaintCoinach.Ex {
         public string Name { get { return Header.Name + Language.GetSuffix(); } }
 
         public bool ContainsRow(int row) {
-            CreateAllPartialSheets();
-
-            return _RowToPartialSheetMap.ContainsKey(row);
+            return Header.TryFindPage(row, out var page) && LoadPage(page).ContainsRow(row);
         }
 
         IRow ISheet.this[int row] { get { return this[row]; } }

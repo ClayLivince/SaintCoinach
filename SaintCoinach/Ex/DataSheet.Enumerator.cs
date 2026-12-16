@@ -16,9 +16,7 @@ namespace SaintCoinach.Ex {
             #region Constructor
             public Enumerator(DataSheet<T> sheet) {
                 _Sheet = sheet;
-                sheet.CreateAllPartialSheets();
-
-                _PartialSheetsEnumerator = sheet._PartialSheets.Values.GetEnumerator();
+                _PartialSheetsEnumerator = sheet.Pages.GetEnumerator();
             }
             #endregion
 
@@ -52,13 +50,15 @@ namespace SaintCoinach.Ex {
                     if (!_PartialSheetsEnumerator.MoveNext())
                         return false;
 
+                    _RowEnumerator?.Dispose();
                     _RowEnumerator = _PartialSheetsEnumerator.Current.GetEnumerator();
                 }
                 return true;
             }
 
             public void Reset() {
-                _PartialSheetsEnumerator.Reset();
+                _PartialSheetsEnumerator.Dispose();
+                _PartialSheetsEnumerator = _Sheet.Pages.GetEnumerator();
                 if (_RowEnumerator != null)
                     _RowEnumerator.Dispose();
                 _RowEnumerator = null;

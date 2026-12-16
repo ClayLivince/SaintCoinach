@@ -16,5 +16,14 @@ namespace SaintCoinach.Ex {
         #endregion
 
         bool ContainsRow(int row);
+
+        bool TryGetRow(int row, out IRow value) {
+            if (ContainsRow(row)) {
+                value = this[row];
+                return true;
+            }
+            value = null;
+            return false;
+        }
     }
 }

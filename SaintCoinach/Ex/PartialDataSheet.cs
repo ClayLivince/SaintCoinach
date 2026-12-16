@@ -10,6 +10,7 @@ namespace SaintCoinach.Ex {
     public partial class PartialDataSheet<T> : IDataSheet<T> where T : IDataRow {
         #region Fields
 
+        private readonly byte[] _buffer;
         private ConcurrentDictionary<int, T> _Rows;
         private Dictionary<int, int> _RowOffsets = new Dictionary<int, int>();
 
@@ -31,6 +32,7 @@ namespace SaintCoinach.Ex {
             Range = range;
             File = file;
 
+            _buffer = file.GetData();
             Build();
         }
 
@@ -58,7 +60,7 @@ namespace SaintCoinach.Ex {
         #region IDataSheet Members
 
         public byte[] GetBuffer() {
-            return File.GetData();
+            return _buffer;
         }
 
         #endregion
@@ -74,9 +76,13 @@ namespace SaintCoinach.Ex {
             const int EntryKeyOffset = 0x00;
             const int EntryPositionOffset = 0x04;
 
-            var buffer = File.GetData();
+            var buffer = _buffer;
 
+            if (buffer.Length < EntriesOffset || !buffer.AsSpan(0, 4).SequenceEqual("EXDF"u8))
+                throw new System.IO.InvalidDataException($"Invalid or truncated EXD header in {Name}.");
             var headerLen = OrderedBitConverter.ToInt32(buffer, HeaderLengthOffset, true);
+            if (headerLen < 0 || headerLen % EntryLength != 0 || headerLen > buffer.Length - EntriesOffset)
+                throw new System.IO.InvalidDataException($"Invalid EXD index length {headerLen} in {Name}.");
             var count = headerLen / EntryLength;
             var currentPosition = EntriesOffset;
 
@@ -84,8 +90,12 @@ namespace SaintCoinach.Ex {
             for (var i = 0; i < count; ++i) {
                 var key = OrderedBitConverter.ToInt32(buffer, currentPosition + EntryKeyOffset, true);
                 var off = OrderedBitConverter.ToInt32(buffer, currentPosition + EntryPositionOffset, true);
-                _RowOffsets.Add(key, off);
-                //_Rows.Add(key, CreateRow(key, off));
+                if (off < EntriesOffset + headerLen || off > buffer.Length - 6)
+                    throw new System.IO.InvalidDataException($"Invalid row offset {off} in {Name}#{key}.");
+                if (!_RowOffsets.TryAdd(key, off))
+                    throw new System.IO.InvalidDataException($"Duplicate row {Name}#{key}.");
+                if (!Range.Contains(key))
+                    throw new System.IO.InvalidDataException($"{Name}: row {key} outside page [{Range.Start}, {Range.End}).");
                 currentPosition += EntryLength;
             }
         }
@@ -103,17 +113,14 @@ namespace SaintCoinach.Ex {
         #region ISheet<T> Members
 
         public IEnumerable<T> GetAllRows() {
-            return _Rows.Values;
+            return Keys.Select(key => this[key]);
         }
 
         public T this[int key] {
             get {
-                return _Rows.GetOrAdd(key, k => {
-                    if (_RowOffsets.TryGetValue(key, out var offset))
-                        return CreateRow(k, offset);
-                    else
-                        return default(T);
-                });
+                if (!_RowOffsets.TryGetValue(key, out var offset))
+                    throw new KeyNotFoundException($"{Name}: missing row {key}.");
+                return _Rows.GetOrAdd(key, static (k, state) => state.sheet.CreateRow(k, state.offset), (sheet: this, offset));
             }
         }
 

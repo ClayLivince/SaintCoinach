@@ -20,6 +20,13 @@ namespace SaintCoinach.Xiv {
             Value4 = (short)(data >> 48);
         }
 
+        public static Quad FromValue(object value) => value switch {
+            Quad quad => quad,
+            ulong bits => new Quad(unchecked((long)bits)),
+            long bits => new Quad(bits),
+            _ => throw new InvalidCastException($"Expected a 64-bit model value, got {value?.GetType().Name ?? "null"}.")
+        };
+
         public static Quad Read(byte[] buffer, int offset, bool bigEndian) {
             var data = OrderedBitConverter.ToInt64(buffer, offset, bigEndian);
             return new Quad(data);
@@ -30,7 +37,7 @@ namespace SaintCoinach.Xiv {
         }
 
         public Int64 ToInt64() {
-            return (Int64)Value1 + ((Int64)Value2 << 16) + ((Int64)Value3 << 32) + ((Int64)Value4 << 48);
+            return (ushort)Value1 | ((long)(ushort)Value2 << 16) | ((long)(ushort)Value3 << 32) | ((long)(ushort)Value4 << 48);
         }
 
         public bool IsEmpty {

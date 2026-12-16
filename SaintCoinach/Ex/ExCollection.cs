@@ -15,8 +15,24 @@ namespace SaintCoinach.Ex {
 
         private readonly Dictionary<int, string> _SheetIdentifiers = new Dictionary<int, string>();
 
-        private readonly ConcurrentDictionary<string, WeakReference<ISheet>> _Sheets =
-            new ConcurrentDictionary<string, WeakReference<ISheet>>();
+        private sealed class SheetSlot {
+            private WeakReference<ISheet> _sheet;
+            public ISheet Get(ExCollection owner, string name, bool physical) {
+                lock (this) {
+                    if (_sheet != null && _sheet.TryGetTarget(out var existing)) return existing;
+                    var header = physical
+                        ? new Header(owner, name, owner.PackCollection.GetFile($"exd/{name}.exh"))
+                        : owner.GetHeader(name);
+                    var sheet = physical ? owner.CreatePhysicalSheet(header) : owner.CreateSheet(header);
+                    _sheet = new WeakReference<ISheet>(sheet);
+                    return sheet;
+                }
+            }
+        }
+
+        private readonly ConcurrentDictionary<(string, bool), SheetSlot> _sheets = new();
+        private volatile Language _language;
+        public Text.XivStringDecoder StringDecoder { get; } = new();
 
         private HashSet<string> _AvailableSheets;
 
@@ -25,7 +41,7 @@ namespace SaintCoinach.Ex {
         #region Properties
 
         public PackCollection PackCollection { get; private set; }
-        public Language ActiveLanguage { get; set; }
+        public Language ActiveLanguage { get => _language; set => _language = value; }
         public string ActiveLanguageCode { get { return ActiveLanguage.GetCode(); } }
         public IEnumerable<string> AvailableSheets { get { return _AvailableSheets; } }
 
@@ -104,22 +120,31 @@ namespace SaintCoinach.Ex {
         }
 
         public ISheet GetSheet(string name) {
-            const string ExHPathFormat = "exd/{0}.exh";
+            return GetCached(name, false);
+        }
 
-            if (_Sheets.TryGetValue(name, out var sheetRef) && sheetRef.TryGetTarget(out var sheet)) return sheet;
-
-            //name = FixName(name);
+        private ISheet GetCached(string name, bool physical) {
             if (!_AvailableSheets.Contains(name))
                 throw new KeyNotFoundException($"Unknown sheet '{name}'");
+            return _sheets.GetOrAdd((name, physical), static _ => new SheetSlot()).Get(this, name, physical);
+        }
 
-            var exhPath = string.Format(ExHPathFormat, name);
-            var exh = PackCollection.GetFile(exhPath);
+        /// <summary>Return physical rows pinned to a language without changing ActiveLanguage.</summary>
+        public IDataSheet<IDataRow> GetSheet(string name, Language language) {
+            if (language == Language.Unsupported || !Enum.IsDefined(language))
+                throw new ArgumentOutOfRangeException(nameof(language), language, name);
+            var sheet = GetCached(name, GetType() != typeof(ExCollection));
+            if (sheet is IMultiSheet multi)
+                sheet = multi.GetLocalisedSheet(language);
+            return (IDataSheet<IDataRow>)sheet;
+        }
 
-            var header = CreateHeader(name, exh);
-            sheet = CreateSheet(header);
-
-            _Sheets.GetOrAdd(name, n => new WeakReference<ISheet>(sheet)).SetTarget(sheet);
-            return sheet;
+        /// <summary>EXH may advertise languages not shipped with this installation.</summary>
+        public IReadOnlyList<Language> GetInstalledLanguages(string name) {
+            var header = GetHeader(name);
+            var pages = header.DataFileRanges.ToArray();
+            return header.AvailableLanguages.Where(language => pages.Length != 0 &&
+                pages.All(page => PackCollection.FileExists($"exd/{name}_{page.Start}{language.GetSuffix()}.exd"))).ToArray();
         }
 
         public string FixName(string name) {
@@ -149,7 +174,9 @@ namespace SaintCoinach.Ex {
             return new Header(this, name, file);
         }
 
-        protected virtual ISheet CreateSheet(Header header) {
+        protected virtual ISheet CreateSheet(Header header) => CreatePhysicalSheet(header);
+
+        private ISheet CreatePhysicalSheet(Header header) {
             if (header.Variant == 1)
                 return CreateSheet<Variant1.DataRow>(header);
             return CreateSheet<Variant2.DataRow>(header);

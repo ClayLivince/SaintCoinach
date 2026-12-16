@@ -93,6 +93,13 @@ namespace SaintCoinach.Text {
         #endregion
 
         #region Decode
+        public XivString Decode(ReadOnlySpan<byte> buffer) {
+            if (buffer.IsEmpty) return XivString.Empty;
+            if (!buffer.Contains(TagStartMarker))
+                return new XivString(new Nodes.StaticString(Encoding.GetString(buffer)));
+            return Decode(buffer.ToArray());
+        }
+
         public XivString Decode(byte[] buffer) {
             using (var ms = new MemoryStream(buffer)) {
                 using (var r = new BinaryReader(ms, this.Encoding))

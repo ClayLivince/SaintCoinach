@@ -299,7 +299,7 @@ namespace SaintCoinach.Xiv {
         /// <param name="column">Name of the column from which to read.</param>
         /// <returns>The quad value of the field in <c>column</c> of the current row.</returns>
         public Quad AsQuad(string column) {
-            return (Quad)this[column];
+            return Quad.FromValue(this[column]);
         }
 
         /// <summary>

@@ -17,7 +17,7 @@ namespace SaintCoinach.Ex.Relational.ValueConverters {
         public Type TargetType => typeof(Quad);
 
         public object Convert(IDataRow row, object rawValue) {
-            return new Quad((long)rawValue);
+            return Quad.FromValue(rawValue);
         }
 
         #endregion
