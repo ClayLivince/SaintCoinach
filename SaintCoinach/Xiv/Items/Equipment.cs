@@ -253,30 +253,7 @@ namespace SaintCoinach.Xiv.Items {
         }
 
         public int GetModelCharacterType() {
-            switch (EquipRestriction) {
-                case 0: return 0; // Not equippable
-                case 1: return 101; // Unrestricted, default to male hyur
-                case 2: return 101; // Any male
-                case 3: return 201; // Any female
-                case 4: return 101; // Hyur male
-                case 5: return 201; // Hyur female
-                case 6: return 501; // Elezen male
-                case 7: return 601; // Elezen female
-                case 8: return 1101; // Lalafell male
-                case 9: return 1201; // Lalafell female
-                case 10: return 701; // Miqo'te male
-                case 11: return 801; // Miqo'te female
-                case 12: return 901; // Roegadyn male
-                case 13: return 1001; // Roegadyn female
-                case 14: return 1301; // Au Ra male
-                case 15: return 1401; // Au Ra female
-                case 16: return 1501; // Hrothgar male
-                case 17: return 1801; // Viera female
-                case 18: return 1701; // Viera male
-                case 19: return 1601; // Hrothgar female
-                default:
-                    throw new NotImplementedException();
-            }
+            return LegacyRules.Data.Id("equipModels", EquipRestriction) ?? 0;
         }
 
         #endregion
@@ -318,24 +295,8 @@ namespace SaintCoinach.Xiv.Items {
         private void AddSpecialParameters(ParameterCollection parameters) {
             const int Count = 6;
 
-            ParameterType type;
-            switch (ItemSpecialBonus.Key) {
-                case 2:
-                    type = ParameterType.SetBonus;
-                    break;
-                case 4:
-                    type = ParameterType.Sanction;
-                    break;
-                case 6:
-                    type = ParameterType.SetBonusCapped;
-                    break;
-                case 7:
-                    type = ParameterType.EurekaEffect;
-                    break;
-                default:
-                    type = ParameterType.Hq;
-                    break;
-            }
+            if (!Enum.TryParse<ParameterType>(LegacyRules.Data.Lookup("bonusKinds", ItemSpecialBonus.Key), out var type))
+                type = ParameterType.UnknownBonus;
 
             for (var i = 0; i < Count; ++i) {
                 var baseParam = As<BaseParam>("BaseParam{Special}", i);

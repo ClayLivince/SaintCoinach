@@ -5,18 +5,6 @@ namespace SaintCoinach.Xiv {
     ///     Class representing actions invoked when items are used.
     /// </summary>
     public class ItemAction : XivRow {
-        #region Static
-
-        /// <summary>
-        ///     The number of data fields present.
-        /// </summary>
-        /// <remarks>
-        ///     This value indicates how many fields are for NQ and HQ data each.
-        /// </remarks>
-        public const int DataCount = 8;
-
-        #endregion
-
         #region Properties
 
         /// <summary>

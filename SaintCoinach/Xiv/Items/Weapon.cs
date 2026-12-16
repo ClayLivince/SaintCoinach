@@ -67,10 +67,9 @@ namespace SaintCoinach.Xiv.Items {
         private ParameterCollection BuildPrimaryParameters() {
             var param = new ParameterCollection();
 
-            // XXX: Here be magic numbers
-            const int PhysicalDamageKey = 12;
-            const int MagicDamageKey = 13;
-            const int DelayKey = 14;
+            if (LegacyRules.Data.Id("primaryParams", "DamagePhys") is not int PhysicalDamageKey) return param;
+            if (LegacyRules.Data.Id("primaryParams", "DamageMag") is not int MagicDamageKey) return param;
+            if (LegacyRules.Data.Id("primaryParams", "Delayms") is not int DelayKey) return param;
 
             var paramSheet = Sheet.Collection.GetSheet<BaseParam>();
             if (PhysicalDamage != 0)

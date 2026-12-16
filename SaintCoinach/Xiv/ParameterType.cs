@@ -42,5 +42,10 @@
         ///     Value indicating the bonus is only valid inside Eureka.
         /// </summary>
         EurekaEffect,
+        BozjaEffect,
+        OccultCrescentEffect,
+        OccultCrescentSetBonus,
+        CrucibleEffect,
+        UnknownBonus,
     }
 }

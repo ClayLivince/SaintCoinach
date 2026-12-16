@@ -9,6 +9,7 @@ namespace SaintCoinach.Xiv {
     ///     Class representing items that are in the default inventory.
     /// </summary>
     public class Item : ItemBase {
+        public Text.XivString Description => AsString("Description");
         #region Fields
 
         /// <summary>
@@ -202,10 +203,6 @@ namespace SaintCoinach.Xiv {
             get { return As<GrandCompany>(); }
         }
 
-        public Salvage Salvage {
-            get { return As<Salvage>(); }
-        }
-
         public bool IsAetherialReducible {
             get { return AsInt32("AetherialReduce") > 0; }
         }
@@ -282,7 +279,7 @@ namespace SaintCoinach.Xiv {
         /// </summary>
         /// <returns>An array of shop listings requiring the current item as payment.</returns>
         private IShopListingItem[] BuildAsShopPayment() {
-            if (Key == 1)
+            if (Key == LegacyRules.Data.Id("currencyItems", "gil"))
                 return new IShopListingItem[0]; // XXX: DO NOT BUILD THIS FOR GIL, THAT WOULD BE BAD.
 
             var shops = Sheet.Collection.Shops;

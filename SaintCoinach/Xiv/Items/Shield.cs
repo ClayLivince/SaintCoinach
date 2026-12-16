@@ -59,9 +59,8 @@ namespace SaintCoinach.Xiv.Items {
         private ParameterCollection BuildPrimaryParameters() {
             var param = new ParameterCollection();
 
-            // XXX: Here be magic numbers
-            const int BlockStrengthKey = 18;
-            const int BlockRateKey = 17;
+            if (LegacyRules.Data.Id("primaryParams", "Block") is not int BlockStrengthKey) return param;
+            if (LegacyRules.Data.Id("primaryParams", "BlockRate") is not int BlockRateKey) return param;
 
             var paramSheet = Sheet.Collection.GetSheet<BaseParam>();
             if (BlockStrength != 0)

@@ -60,9 +60,8 @@ namespace SaintCoinach.Xiv.Items {
         private ParameterCollection BuildPrimaryParameters() {
             var param = new ParameterCollection();
 
-            // XXX: Here be magic numbers
-            const int PhysicalDefenseKey = 21;
-            const int MagicDefenseKey = 24;
+            if (LegacyRules.Data.Id("primaryParams", "DefensePhys") is not int PhysicalDefenseKey) return param;
+            if (LegacyRules.Data.Id("primaryParams", "DefenseMag") is not int MagicDefenseKey) return param;
 
             var paramSheet = Sheet.Collection.GetSheet<BaseParam>();
             if (PhysicalDefense != 0)

@@ -16,11 +16,6 @@ namespace SaintCoinach.Xiv {
         /// <value>The name of the current item.</value>
         public Text.XivString Name { get { return AsString("Name"); } }
         /// <summary>
-        /// Gets the description of the current item.
-        /// </summary>
-        /// <value>The description of the current item.</value>
-        public Text.XivString Description { get { return AsString("Description"); } }
-        /// <summary>
         /// Gets the singular string of the current item.
         /// </summary>
         /// <value>The singular string of the current item.</value>
