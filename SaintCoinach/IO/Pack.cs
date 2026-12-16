@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading;
+using Microsoft.Win32.SafeHandles;
 
 namespace SaintCoinach.IO {
     using IOFile = System.IO.File;
@@ -10,7 +9,7 @@ namespace SaintCoinach.IO {
     /// <summary>
     ///     Class for a SqPack.
     /// </summary>
-    public partial class Pack : IEnumerable<File> {
+    public partial class Pack : IEnumerable<File>, IDisposable {
         #region Static
 
         private const string IndexFileFormat = "{0:x2}{1:x2}{2:x2}.win32.index";
@@ -21,11 +20,11 @@ namespace SaintCoinach.IO {
 
         #region Fields
 
-        private readonly Dictionary<Tuple<Thread, byte>, WeakReference<Stream>> _DataStreams =
-            new Dictionary<Tuple<Thread, byte>, WeakReference<Stream>>();
-
-        private bool _KeepInMemory = false;
-        private Dictionary<int, byte[]> _Buffers = new Dictionary<int,byte[]>();
+        private readonly object _gate = new();
+        private readonly Dictionary<byte, (SafeFileHandle Handle, long Length)> _handles = new();
+        private readonly Dictionary<byte, byte[]> _buffers = new();
+        private bool _keepInMemory;
+        private bool _disposed;
 
         #endregion
 
@@ -35,21 +34,15 @@ namespace SaintCoinach.IO {
         public PackCollection Collection { get; private set; }
         public DirectoryInfo DataDirectory { get; private set; }
         public IPackSource Source { get; private set; }
+        // Mode changes affect new cursors only. Existing cursors retain their backing store.
         public bool KeepInMemory {
-            get { return _KeepInMemory; }
+            get { lock (_gate) return _keepInMemory; }
             set {
-                if (value == _KeepInMemory)
-                    return;
-
-                if (_DataStreams.Any(i => i.Value.TryGetTarget(out var t))) {
-                    Console.WriteLine($"Failed to keep pack {Id} in memory.");
-                    return;
+                lock (_gate) {
+                    ObjectDisposedException.ThrowIf(_disposed, this);
+                    _keepInMemory = value;
+                    if (!value) _buffers.Clear();
                 }
-                _DataStreams.Clear();
-
-                _KeepInMemory = value;
-                if (!value)
-                    _Buffers.Clear();
             }
         }
 
@@ -58,38 +51,42 @@ namespace SaintCoinach.IO {
         #region Helpers
 
         public Stream GetDataStream(byte datFile = 0) {
-            var thread = Thread.CurrentThread;
-
-            var key = Tuple.Create(thread, datFile);
-            WeakReference<Stream> streamRef;
-            lock (_DataStreams)
-                _DataStreams.TryGetValue(key, out streamRef);
-
-            if (streamRef == null || !streamRef.TryGetTarget(out var stream))
-                stream = null;
-
-            if (stream != null) return stream;
-
-            var baseName = String.Format(DatFileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, datFile);
-            var fullPath = Path.Combine(DataDirectory.FullName, Id.Expansion, baseName);
-
-
-            if (KeepInMemory) {
-                if (!_Buffers.ContainsKey(datFile)) {
-                    _Buffers.Add(datFile, IOFile.ReadAllBytes(fullPath));
+            lock (_gate) {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                if (datFile > 7) throw new ArgumentOutOfRangeException(nameof(datFile));
+                if (_keepInMemory) {
+                    if (!_buffers.TryGetValue(datFile, out var bytes)) {
+                        bytes = IOFile.ReadAllBytes(GetDatPath(datFile));
+                        _buffers.Add(datFile, bytes);
+                    }
+                    return new MemoryStream(bytes, writable: false);
                 }
-                stream = new MemoryStream(_Buffers[datFile], false);
-            } else
-                stream = IOFile.OpenRead(fullPath);
-
-            lock (_DataStreams) {
-                if (_DataStreams.ContainsKey(key))
-                    _DataStreams[key].SetTarget(stream);
-                else
-                    _DataStreams.Add(key, new WeakReference<Stream>(stream));
+                if (!_handles.TryGetValue(datFile, out var source)) {
+                    var handle = IOFile.OpenHandle(GetDatPath(datFile), options: FileOptions.RandomAccess);
+                    try {
+                        source = (handle, RandomAccess.GetLength(handle));
+                        _handles.Add(datFile, source);
+                    } catch {
+                        handle.Dispose();
+                        throw;
+                    }
+                }
+                return new DatStream(source.Handle, source.Length);
             }
+        }
 
-            return stream;
+        private string GetDatPath(byte datFile) =>
+            Path.Combine(DataDirectory.FullName, Id.Expansion,
+                string.Format(DatFileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, datFile));
+
+        public void Dispose() {
+            lock (_gate) {
+                if (_disposed) return;
+                _disposed = true;
+                foreach (var source in _handles.Values) source.Handle.Dispose();
+                _handles.Clear();
+                _buffers.Clear();
+            }
         }
 
         #endregion

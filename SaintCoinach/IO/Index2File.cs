@@ -12,6 +12,7 @@ namespace SaintCoinach.IO {
         public PackIdentifier PackId { get; private set; }
         public uint FileKey { get; private set; }
         public long Offset { get; private set; }
+        public bool IsCollision { get; }
 
         /// <summary>
         ///     In which .dat* file the data is located.
@@ -26,9 +27,7 @@ namespace SaintCoinach.IO {
             PackId = packId;
             FileKey = reader.ReadUInt32();
 
-            var baseOffset = reader.ReadInt32();
-            DatFile = (byte)((baseOffset & 0x7) >> 1);
-            Offset = (long)((baseOffset & 0xFFFFFFF8) << 3);
+            (DatFile, Offset, IsCollision) = IndexLocation.Decode(reader.ReadUInt32());
         }
 
         #endregion

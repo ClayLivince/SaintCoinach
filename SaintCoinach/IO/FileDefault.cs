@@ -40,13 +40,20 @@ namespace SaintCoinach.IO {
             const int BlockInfoOffset = 0x18;
             const int BlockInfoLength = 0x08;
 
-            var sourceStream = GetSourceStream();
-            var blockCount = BitConverter.ToInt16(CommonHeader._Buffer, BlockCountOffset);
+            using var sourceStream = GetSourceStream();
+            var header = CommonHeader._Buffer;
+            if (header.Length < BlockInfoOffset)
+                throw new InvalidDataException("Missing SqPack block table.");
+            var blockCount = BitConverter.ToUInt32(header, BlockCountOffset);
+            if (blockCount > (header.Length - BlockInfoOffset) / BlockInfoLength)
+                throw new InvalidDataException("Truncated SqPack block table.");
 
             byte[] data;
-            using (var dataStream = new MemoryStream((int)CommonHeader.Length)) {
+            using (var dataStream = new MemoryStream((int)Math.Min(CommonHeader.Length, 1048576L))) {
                 for (var i = 0; i < blockCount; ++i) {
-                    var blockOffset = BitConverter.ToInt32(CommonHeader._Buffer, BlockInfoOffset + i * BlockInfoLength);
+                    var blockOffset = BitConverter.ToUInt32(CommonHeader._Buffer, BlockInfoOffset + i * BlockInfoLength);
+                    if (blockOffset > sourceStream.Length - CommonHeader.EndOfHeader - 16)
+                        throw new InvalidDataException($"Block {i} outside dat file.");
                     sourceStream.Position = CommonHeader.EndOfHeader + blockOffset;
                     ReadBlock(sourceStream, dataStream);
                 }

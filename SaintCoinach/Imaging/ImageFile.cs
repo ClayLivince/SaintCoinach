@@ -34,7 +34,7 @@ namespace SaintCoinach.Imaging {
 
         public ImageFile(Pack pack, FileCommonHeader commonHeader)
             : base(pack, commonHeader) {
-            var stream = GetSourceStream();
+            using var stream = GetSourceStream();
             stream.Position = CommonHeader.EndOfHeader;
             ImageHeader = new ImageHeader(stream);
         }
@@ -81,7 +81,7 @@ namespace SaintCoinach.Imaging {
         }
 
         private byte[] Read() {
-            var sourceStream = GetSourceStream();
+            using var sourceStream = GetSourceStream();
             var offsets = GetBlockOffsets();
 
             byte[] data;

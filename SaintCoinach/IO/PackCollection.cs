@@ -1,13 +1,14 @@
 ﻿using System;
-using System.Collections.Concurrent;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 
 namespace SaintCoinach.IO {
-    public class PackCollection {
+    public class PackCollection : IDisposable {
         #region Fields
 
-        private readonly ConcurrentDictionary<PackIdentifier, Pack> _Packs = new ConcurrentDictionary<PackIdentifier, Pack>();
+        private readonly Dictionary<PackIdentifier, Pack> _Packs = new();
+        private bool _disposed;
 
         #endregion
 
@@ -15,7 +16,7 @@ namespace SaintCoinach.IO {
 
         public DirectoryInfo DataDirectory { get; private set; }
 
-        public IEnumerable<Pack> Packs { get { return _Packs.Values; } }
+        public IEnumerable<Pack> Packs { get { lock (_Packs) return _Packs.Values.ToArray(); } }
 
         #endregion
 
@@ -46,7 +47,23 @@ namespace SaintCoinach.IO {
         }
 
         public Pack GetPack(PackIdentifier id) {
-            return _Packs.GetOrAdd(id, i => new Pack(this, DataDirectory, id));
+            lock (_Packs) {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                if (!_Packs.TryGetValue(id, out var pack)) {
+                    pack = new Pack(this, DataDirectory, id);
+                    _Packs.Add(id, pack);
+                }
+                return pack;
+            }
+        }
+
+        public void Dispose() {
+            lock (_Packs) {
+                if (_disposed) return;
+                _disposed = true;
+                foreach (var pack in _Packs.Values) pack.Dispose();
+                _Packs.Clear();
+            }
         }
 
         public Pack GetPack(string path) {
@@ -71,7 +88,7 @@ namespace SaintCoinach.IO {
                 return false;
 
             try {
-                pack = _Packs.GetOrAdd(id, i => new Pack(this, DataDirectory, id));
+                pack = GetPack(id);
             } catch (FileNotFoundException notFound) {
                 if (!PACK_FILE_NOT_FOUND_ERROR_REPORTED) {
                     System.Diagnostics.Debug.WriteLine($"Path {path} requested pack {id.Expansion}/{id.Type}-{id.Number} should exist, but not found actually. Maybe we are handling incomplete game installation. This error will be muted.");

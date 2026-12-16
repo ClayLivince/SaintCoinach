@@ -86,8 +86,7 @@ namespace SaintCoinach.IO {
              */
 
             var header = new byte[HeaderLength];
-            if (inStream.Read(header, 0, HeaderLength) != HeaderLength)
-                throw new EndOfStreamException();
+            inStream.ReadExactly(header);
 
             var magicCheck = BitConverter.ToInt32(header, MagicOffset);
             var sourceSize = BitConverter.ToInt32(header, SourceSizeOffset);
@@ -108,9 +107,10 @@ namespace SaintCoinach.IO {
             if (isCompressed && (blockSize + HeaderLength) % BlockPadding != 0)
                 blockSize += BlockPadding - ((blockSize + HeaderLength) % BlockPadding); // Add padding if necessary
 
+            if (rawSize < 0 || blockSize < 0 || (inStream.CanSeek && blockSize > inStream.Length - inStream.Position))
+                throw new InvalidDataException("Invalid SqPack block size.");
             var buffer = new byte[blockSize];
-            if (inStream.Read(buffer, 0, blockSize) != blockSize)
-                throw new EndOfStreamException();
+            inStream.ReadExactly(buffer);
 
             if (isCompressed) {
                 var currentPosition = outStream.Position;

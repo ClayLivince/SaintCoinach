@@ -6,7 +6,9 @@ using SaintCoinach.Imaging;
 namespace SaintCoinach.IO {
     public static class FileFactory {
         public static File Get(Pack pack, IIndexFile file) {
-            var stream = pack.GetDataStream(file.DatFile);
+            if (file.IsCollision)
+                throw new NotSupportedException($"SqPack collision record {file.FileKey:X8} requires path resolution.");
+            using var stream = pack.GetDataStream(file.DatFile);
             stream.Position = file.Offset;
 
             var header = new FileCommonHeader(file, stream);

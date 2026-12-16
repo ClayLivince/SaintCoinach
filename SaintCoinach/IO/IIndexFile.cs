@@ -9,6 +9,7 @@ namespace SaintCoinach.IO {
         PackIdentifier PackId { get; }
         uint FileKey { get; }
         long Offset { get; }
+        bool IsCollision { get; }
         byte DatFile { get; }
     }
 }

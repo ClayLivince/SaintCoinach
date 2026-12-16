@@ -52,19 +52,26 @@ namespace SaintCoinach.IO {
             if (!stream.CanSeek)
                 throw new NotSupportedException("Stream must be able to seek.");
 
-            _Buffer = new byte[4];
-            if (stream.Read(_Buffer, 0, 4) != 4)
-                throw new EndOfStreamException();
+            // A typical SqPack header fits in one 128-byte unit.
+            var start = stream.Position;
+            var available = stream.Length - start;
+            if (available < FileLengthOffset + sizeof(uint))
+                throw new InvalidDataException($"Truncated SqPack header at {start}.");
+            _Buffer = new byte[(int)Math.Min(128, available)];
+            stream.ReadExactly(_Buffer);
 
             var length = BitConverter.ToInt32(_Buffer, 0);
+            if (length < FileLengthOffset + sizeof(uint) || length > available)
+                throw new InvalidDataException($"Invalid SqPack header length {length} at {start}.");
+            var consumed = _Buffer.Length;
             Array.Resize(ref _Buffer, length);
-
-            var remaining = length - 4;
-            if (stream.Read(_Buffer, 4, remaining) != remaining)
-                throw new EndOfStreamException();
+            if (length > consumed)
+                stream.ReadExactly(_Buffer, consumed, length - consumed);
+            else if (length < consumed)
+                stream.Position = start + length;
 
             FileType = (FileType)BitConverter.ToInt32(_Buffer, FileTypeOffset);
-            Length = BitConverter.ToInt32(_Buffer, FileLengthOffset) << FileLengthShift;
+            Length = (long)BitConverter.ToUInt32(_Buffer, FileLengthOffset) << FileLengthShift;
             EndOfHeader = stream.Position;
         }
 
