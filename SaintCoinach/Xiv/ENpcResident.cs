@@ -1,37 +1,17 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class ENpcResident : XivRow, IQuantifiableXivString {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Text.XivString Singular { get { return AsString("Singular"); } }
-        public Text.XivString Plural { get { return Sheet.Collection.ActiveLanguage == Ex.Language.Japanese ? Singular : AsString("Plural"); } }
-        public Text.XivString Title { get { return AsString("Title"); } }
+public sealed partial class ENpcResident : ILocatable
+{
+    public ENpcBase? Npc =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).ENpcBase.TryGetRow(RowId, out var row) ? row : null;
 
-        #endregion
+    public IEnumerable<Level> Locations => Npc?.Locations ?? [];
+    public string DisplayPlural => Source.Sheet.Language == Ex.Language.Japanese ? Singular.ToString() : Plural.ToString();
 
-        #region Constructors
-
-        #region Constructor
-
-        public ENpcResident(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return Singular;
-        }
-
-        #region IQuantifiableName Members
-        string IQuantifiable.Singular {
-            get { return Singular; }
-        }
-
-        string IQuantifiable.Plural {
-            get { return Plural; }
-        }
-        #endregion
-    }
+    public ENpcBase? Base => Npc;
 }

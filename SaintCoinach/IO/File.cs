@@ -107,25 +107,27 @@ namespace SaintCoinach.IO {
             if (isCompressed && (blockSize + HeaderLength) % BlockPadding != 0)
                 blockSize += BlockPadding - ((blockSize + HeaderLength) % BlockPadding); // Add padding if necessary
 
-            if (rawSize < 0 || blockSize < 0 || (inStream.CanSeek && blockSize > inStream.Length - inStream.Position))
+            if (rawSize < 0 || sourceSize < 0 || blockSize < 0 || (inStream.CanSeek && blockSize > inStream.Length - inStream.Position))
                 throw new InvalidDataException("Invalid SqPack block size.");
             var buffer = new byte[blockSize];
             inStream.ReadExactly(buffer);
 
             if (isCompressed) {
-                var currentPosition = outStream.Position;
-                Inflate(buffer, outStream);
-                var dLen = outStream.Position - currentPosition;
-                if (dLen != rawSize)
-                    throw new InvalidDataException("Inflated block does not match indicated size.");
+                using var input = new MemoryStream(buffer, 0, sourceSize, false);
+                using var decoder = new DeflateStream(input, CompressionMode.Decompress);
+                Span<byte> chunk = stackalloc byte[8192];
+                for (int remaining = rawSize; remaining > 0;)
+                {
+                    int count = decoder.Read(chunk[..Math.Min(remaining, chunk.Length)]);
+                    if (count == 0) throw new InvalidDataException("Truncated SqPack block.");
+                    outStream.Write(chunk[..count]);
+                    remaining -= count;
+                }
+                if (decoder.ReadByte() != -1)
+                    throw new InvalidDataException("Inflated block exceeds indicated size.");
             } else {
                 outStream.Write(buffer, 0, buffer.Length);
             }
-        }
-
-        private static void Inflate(byte[] buffer, Stream outStream) {
-            var unc = Ionic.Zlib.DeflateStream.UncompressBuffer(buffer);
-            outStream.Write(unc, 0, unc.Length);
         }
 
         #endregion

@@ -11,7 +11,7 @@ internal static class ResourceChecks
     public static void Run(DefinitionGame game)
     {
         var tables = game.Tables;
-        var assembly = typeof(ItemRow).Assembly;
+        var assembly = typeof(Item).Assembly;
         Check(!assembly.GetReferencedAssemblies().Any(a => a.Name.StartsWith("EntityFramework")) &&
             !assembly.GetTypes().Any(t => t.Namespace == "SaintCoinach.Libra" || t.Name == "DutyLootCatalog"), "external data dependencies");
         var slots = tables.EquipSlotCategory.ToArray();

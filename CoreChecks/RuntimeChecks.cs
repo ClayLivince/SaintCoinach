@@ -49,6 +49,7 @@ static class RuntimeChecks {
             var sheet = new ExCollection(packs).GetSheet("Item", lang);
             Check(sheet[1].ReadString(9).ToString() == names[lang], $"physical {lang}");
             Check(sheet[4729].ReadString(9).ToString() == game.GetSheet("Item")[4729]["Name"][lang].Read<string>(), $"route {lang}");
+            Check(game.GetSheet<Item>(lang)[4729].Name.ToString() == sheet[4729].ReadString(9).ToString(), $"generic {lang}");
             Console.WriteLine($"{lang} Item#4729 {sheet[4729].ReadString(9)}");
         }
         foreach (var pair in names) Console.WriteLine($"{pair.Key} Item#1 {pair.Value}");
@@ -106,6 +107,11 @@ static class RuntimeChecks {
         Check(!typed.Name.TryGet(Language.Unsupported, out _), "absent language");
         Check(game.Tables.In(Language.English).Item[4729].Name.ToString() == typed.Name.English, "catalog route");
         Check(game.Items.In(Language.Japanese)[4729].Name.ToString() == typed.Name.Japanese, "table route");
+        Check(typed.ToString() == typed.Name.ToString(), "item display");
+        var title = game.Tables.Title[1];
+        Check(title.ToString() == $"{title.Feminine} / {title.Masculine}", "title display");
+        Check(game.Tables.PlaceName[1].ToString() == game.Tables.PlaceName[1].Name.ToString(), "place display");
+        Check(!ReferenceEquals(game.GetSheet<Item>(Language.English), game.GetSheet<Item>(Language.Japanese)), "localized sheet cache");
         var typedShop = game.SpecialShops[1769473];
         var reward = typedShop.Listing[0].Receives[0];
         Check(reward.Item?.Name.English == typed.Name.English && reward.ReceiveCount > 0, "typed foreign key");
@@ -184,9 +190,17 @@ static class RuntimeChecks {
         foreach (var property in catalog.GetType().GetProperties()) {
             try {
                 var table = (System.Collections.IEnumerable)property.GetValue(catalog)!;
+                var type = property.PropertyType.GetGenericArguments().Single();
+                Check(type.Name == property.Name, $"row name {type.Name}");
+                string accessor = property.PropertyType.GetGenericTypeDefinition() == typeof(TypedSheet<>)
+                    ? "GetSheet" : "GetSubrowSheet";
+                var method = typeof(DefinitionGame).GetMethods().Single(m => m.Name == accessor && m.IsGenericMethodDefinition);
+                var generic = method.MakeGenericMethod(type).Invoke(game, [null]);
+                Check(ReferenceEquals(table, generic), $"generic sheet {property.Name}");
                 var row = table.Cast<TypedRecord>().FirstOrDefault();
                 if (row == null) { empty++; continue; }
                 rows++;
+                _ = row.ToString();
                 ReadMembers(row, property.Name);
             } catch (Exception ex) {
                 Console.WriteLine($"{property.Name}: {ex.GetBaseException().Message}");

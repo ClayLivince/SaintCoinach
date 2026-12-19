@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace SaintCoinach.Text {
     using Expressions;
     using Nodes;
-    using Xiv;
+    using Ex;
 
     public class DefaultEvaluationFunctionProvider : IEvaluationFunctionProvider {
         public delegate IExpression GenericTagEvaluator(EvaluationParameters parameters, Nodes.GenericElement element);
@@ -18,7 +18,7 @@ namespace SaintCoinach.Text {
         #endregion
 
         #region Properties
-        public XivCollection Data { get; private set; }
+        public ExCollection Data { get; private set; }
         public GenericTagEvaluator DefaultGenericTagEvaluator {
             get { return _DefaultGenericTagEvaluator; }
             set {
@@ -30,7 +30,7 @@ namespace SaintCoinach.Text {
         #endregion
 
         #region Constructor
-        public DefaultEvaluationFunctionProvider(XivCollection data) {
+        public DefaultEvaluationFunctionProvider(ExCollection data) {
             if (data == null)
                 throw new ArgumentNullException("data");
             this.Data = data;

@@ -50,6 +50,7 @@ namespace SaintCoinach.Sound {
                     entryDataOffsets[i] += ReadInt32(entryDataOffsets[i] + 4);
             }
 
+            EntryHeaders = entryHeaders;
             this.Entries = new ScdEntry[ScdHeader.EntryCount];
             for (var i = 0; i < ScdHeader.EntryCount; ++i)
                 this.Entries[i] = CreateEntry(entryHeaders[i], entryChunkOffsets[i], entryDataOffsets[i]);

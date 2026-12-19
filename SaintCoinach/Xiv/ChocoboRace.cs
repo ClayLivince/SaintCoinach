@@ -1,28 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+#nullable enable
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    public class ChocoboRace : XivRow {
-        #region Properties
+public sealed partial class ChocoboRace
+{
+    public override string ToString() => $"{ChocoboRaceRank}: {ChocoboRaceTerritory}";
 
-        public ChocoboRaceRank Rank { get { return As<ChocoboRaceRank>(); } }
-        public ChocoboRaceTerritory Territory { get { return As<ChocoboRaceTerritory>(); } }
-
-        #endregion
-
-        #region Constructors
-
-        public ChocoboRace(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public override string ToString() {
-            return string.Format("{0}: {1}", Rank.Name, Territory.Name);
-        }
-    }
+    public ChocoboRaceRank? Rank => ChocoboRaceRank;
+    public ChocoboRaceTerritory? Territory => ChocoboRaceTerritory;
 }

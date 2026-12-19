@@ -1,52 +1,22 @@
-using System;
+#nullable enable
 using System.Collections.Generic;
+using System.Linq;
+using SaintCoinach.Definitions;
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    public class ClassJobCategory : XivRow {
-        #region Fields
-
-        private ClassJob[] _ClassJobs;
-
-        #endregion
-
-        #region Properties
-
-        public Text.XivString Name { get { return AsString("Name"); } }
-        public IEnumerable<ClassJob> ClassJobs { get { return _ClassJobs ?? (_ClassJobs = BuildClassJobs()); } }
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public ClassJobCategory(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        #region Build
-
-        private ClassJob[] BuildClassJobs() {
-            const int ColumnOffset = 1;
-
-            var cjs = new List<ClassJob>();
-            var cjSheet = Sheet.Collection.GetSheet<ClassJob>();
-            foreach (var cj in cjSheet) {
-                var isValid = Convert.ToBoolean(this[ColumnOffset + cj.Key]);
-                if (isValid)
-                    cjs.Add(cj);
-            }
-            return cjs.ToArray();
-        }
-
-        #endregion
-
-        public override string ToString() {
-            return Name;
-        }
+public sealed partial class ClassJobCategory
+{
+    // The translated abbreviation is not necessarily a schema field name.
+    public bool? Membership(int jobId)
+    {
+        var flag = Source.Sheet.Source.Game.Rules.Lookup("jobFlags", jobId);
+        if (flag == null || !Source.Sheet.Binding.Fields.ContainsKey(flag)) return null;
+        return Source[flag].Raw as bool?;
     }
+
+    public IEnumerable<ClassJob> Jobs =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).ClassJob.Where(j => Membership(j.RowId) == true);
+
+    public IEnumerable<ClassJob> ClassJobs => Jobs;
 }

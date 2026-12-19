@@ -1,32 +1,14 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class GrandCompany : XivRow {
-        #region Static
+namespace SaintCoinach.Xiv;
 
-        private const int SealItemOffset = 19;
+public sealed partial class GrandCompany
+{
+    public Item? SealItem => Source.Sheet.Source.Game.Rules.Id("companySeals", RowId) is int id &&
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).Item.TryGetRow(id, out var item) ? item : null;
 
-        #endregion
-
-        #region Properties
-
-        public Text.XivString Name { get { return AsString("Name"); } }
-        public Item SealItem { get { return Sheet.Collection.GetSheet<Item>()[Key + SealItemOffset]; } }
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public GrandCompany(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return Name;
-        }
-    }
+    public LocalizedText Name => Singular;
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -79,6 +79,11 @@ namespace SaintCoinach.Graphics {
                 null,
                 false),
             new PathExpander(
+                @"^/(?<basename>mt_c(?<c>[0-9]{4})z(?<z>[0-9]{4})_(?<suffix>[^.]+))[.]mtrl$",
+                @"chara/human/c${c}/obj/zear/z${z}/material/${basename}.mtrl",
+                null,
+                false),
+            new PathExpander(
                 @"^/(?<basename>mt_c(?<c>[0-9]{4})t(?<t>[0-9]{4})_(?<suffix>[^\.]+))\.mtrl$",
                 @"chara/human/c${c}/obj/tail/t${t}/material/${basename}.mtrl",
                 null,
@@ -107,7 +112,7 @@ namespace SaintCoinach.Graphics {
 
         static bool TryExpand(string input, out string path, out string stainedPath, out bool containsVariants) {
             var i = input.LastIndexOf('/');
-            var search = input.Substring(i);
+            var search = i < 0 ? "/" + input : input.Substring(i);
 
             foreach (var pe in PathExpanders) {
                 if (pe.TryExpand(search, out path, out stainedPath)) {
@@ -149,8 +154,11 @@ namespace SaintCoinach.Graphics {
                 _VariantsAvailable = false;
                 _StainedPathFormat = _PathFormat = null;
             } else {
-                if (!TryExpand(Name, out _PathFormat, out _StainedPathFormat, out _VariantsAvailable))
-                    throw new NotSupportedException();
+                if (!TryExpand(Name, out _PathFormat, out _StainedPathFormat, out _VariantsAvailable)) {
+                    // A missing material should not prevent loading the other meshes.
+                    _DefaultPath = Name;
+                    return;
+                }
 
                 if (VariantsAvailable)
                     _DefaultPath = string.Format(_PathFormat, 0);
@@ -170,11 +178,11 @@ namespace SaintCoinach.Graphics {
             var path = _DefaultPath;
             return Create(path, ImcVariant.Default);
         }
+        internal string ExactPath(ImcVariant variant) => VariantsAvailable
+            ? string.Format(_PathFormat, variant.Variant & 0xFF) : _DefaultPath;
+
         public Material Get(ImcVariant variant) {
-            var path = _DefaultPath;
-            if (VariantsAvailable)
-                path = string.Format(_PathFormat, variant.Variant & 0xFF);
-            return Create(path, variant);
+            return Create(ExactPath(variant), variant);
         }
         public Material Get(ImcVariant variant, int stainKey) {
             if (!StainsAvailable)
@@ -185,8 +193,19 @@ namespace SaintCoinach.Graphics {
         }
 
         private Material Create(string path, ImcVariant variant) {
-            var file = _Packs.GetFile(path);
-            return new Material(this, file, variant);
+            if (!string.IsNullOrEmpty(path) && _Packs.TryGetFile(path, out var file))
+                return new Material(this, file, variant);
+            // Body, tail and face assets exist with both legacy and versioned paths.
+            if (path != null && path.Contains("/material/")) {
+                string plain = Regex.Replace(path, @"/material/v[0-9]{4}/", "/material/");
+                foreach (string alternative in new[] {
+                    plain.Replace("/material/", $"/material/v{variant.Variant & 255:D4}/"),
+                    plain.Replace("/material/", "/material/v0001/"), plain
+                })
+                    if (alternative != path && _Packs.TryGetFile(alternative, out file))
+                        return new Material(this, file, variant);
+            }
+            throw new System.IO.FileNotFoundException("Material not found", path);
         }
         #endregion
     }

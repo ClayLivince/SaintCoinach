@@ -15,13 +15,14 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
         public override bool MoveNext() {
             while (_MonsterIterator.MoveNext()) {
                 var modelChara = _MonsterIterator.Current;
-                var modelIdentifier = $"{modelChara.ModelKey}-{modelChara.BaseKey}-{modelChara.Variant}";
+                var modelIdentifier = $"{modelChara.Model}-{modelChara.Base}-{modelChara.Variant}";
                 CurrentName = $"{modelChara.Type}/{modelIdentifier}";
 
                 try {
-                    var result = modelChara.GetModelDefinition();
-                    var model = result.Item1;
-                    var variant = result.Item2;
+                    var result = modelChara.OpenModel();
+                    if (result == null) continue;
+                    var model = result.ReadDefinition();
+                    var variant = result.Variant;
                     CurrentComponent = new Content.ContentModel(_Engine, variant, model);
                     CurrentTargetFile = new System.IO.FileInfo(System.IO.Path.Combine("Renders", "Monsters", modelIdentifier));
                     CurrentBoundingBox = model.BoundingBoxes.Value2.Scale(1.3f);

@@ -9,10 +9,17 @@ using SaintCoinach.Text;
 
 namespace SaintCoinach.Definitions;
 
-public readonly struct LocalizedText(DefinedValue source)
+public readonly struct LocalizedText
 {
-    public XivString RichText => source.Read<XivString>();
-    public string this[Language language] => source.In(language).Read<string>();
+    private readonly DefinedValue source;
+    private readonly string? fieldName;
+    public LocalizedText(DefinedValue source) => this.source = source;
+    internal LocalizedText(DefinedValue parent, string fieldName) => (source, this.fieldName) = (parent, fieldName);
+    private DefinedValue Value => fieldName == null ? source : source[fieldName];
+    public XivString RichText => fieldName == null ? source.Read<XivString>() :
+        source.ReadField(fieldName, PhysicalRowExtensions.ReadString);
+    public string this[Language language] => language == source.Sheet.Language
+        ? ToString() : Value.In(language).Read<string>();
     public string ChineseSimplified => this[Language.ChineseSimplified];
     public string TraditionalChinese => this[Language.TraditionalChinese];
     public string ChineseTraditional => this[Language.ChineseTraditional];
@@ -26,7 +33,7 @@ public readonly struct LocalizedText(DefinedValue source)
     public bool TryGet(Language language, [NotNullWhen(true)] out string? text)
     {
         text = null;
-        if (!source.TryIn(language, out var translated)) return false;
+        if (!Value.TryIn(language, out var translated)) return false;
         text = translated.Read<string>();
         return true;
     }
@@ -38,6 +45,18 @@ public abstract class TypedRecord
     public DefinedValue Source { get; }
     public int RowId => Source.RowId;
     public int? SubId => Source.SubId;
+
+    public override string ToString()
+    {
+        if (Source.Path.Length == 0 && Source.DefaultField is { } display)
+        {
+            // Follow at most one display link so cyclic references cannot recurse.
+            var linked = display.Link?.DefaultField;
+            return (linked ?? display).Raw.ToString() ?? "";
+        }
+        var key = SubId.HasValue ? $"{RowId}.{SubId}" : RowId.ToString();
+        return Source.Path.Length == 0 ? $"{Source.Sheet.Name}#{key}" : $"{Source.Sheet.Name}#{key}.{Source.Path}";
+    }
 }
 
 public sealed class TypedSheet<T>(DefinedSheet sheet, Func<DefinedValue, T> create) : IEnumerable<T> where T : TypedRecord
@@ -71,11 +90,32 @@ public sealed class TypedSubrowSheet<T>(DefinedSheet sheet, Func<DefinedValue, T
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-public sealed class FieldArray<T>(DefinedValue source, Func<DefinedValue,T> create) : IReadOnlyList<T>
+public readonly struct FieldArray<T>(DefinedValue source, Func<DefinedValue,T> create) : IReadOnlyList<T>
 {
     public int Count => source.Count;
-    public T this[int index] => (uint)index < (uint)Count ? create(source[index]) :
+    public T this[int index] => (uint)index < (uint)Count ? create(source.ElementAt(index)) :
         throw new ArgumentOutOfRangeException(nameof(index));
     public IEnumerator<T> GetEnumerator() => source.Elements.Select(create).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+public sealed partial class DefinitionGame
+{
+    public TypedSheet<T> GetSheet<T>(Language? language = null) where T : TypedRecord, ISheetRow<T> =>
+        GetSheet(T.SheetName, language).View(static s => new TypedSheet<T>(s, T.Create), false);
+
+    public TypedSubrowSheet<T> GetSubrowSheet<T>(Language? language = null) where T : TypedRecord, ISubrow<T> =>
+        GetSheet(T.SheetName, language).View(static s => new TypedSubrowSheet<T>(s, T.Create), true);
+}
+
+public interface ISheetRow<T> where T : TypedRecord
+{
+    internal static abstract string SheetName { get; }
+    internal static abstract T Create(DefinedValue source);
+}
+
+public interface ISubrow<T> where T : TypedRecord
+{
+    internal static abstract string SheetName { get; }
+    internal static abstract T Create(DefinedValue source);
 }

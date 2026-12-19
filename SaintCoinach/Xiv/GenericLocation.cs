@@ -1,25 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+#nullable enable
 
-namespace SaintCoinach.Xiv {
-    public class GenericLocation : ILocation {
-        #region ILocation Members
-        public double MapX { get; private set; }
+namespace SaintCoinach.Xiv;
 
-        public double MapY { get; private set; }
-
-        public PlaceName PlaceName { get; private set; }
-        #endregion
-
-        #region Constructors
-        public GenericLocation(PlaceName placeName, double x, double y) {
-            this.MapX = x;
-            this.MapY = y;
-            this.PlaceName = placeName;
-        }
-        #endregion
-    }
+public sealed record GenericLocation(PlaceName? PlaceName, MapPosition Position)
+{
+    public GenericLocation(PlaceName? placeName, double x, double y) : this(placeName, new(x, y)) { }
+    public double MapX => Position.X;
+    public double MapY => Position.Y;
 }

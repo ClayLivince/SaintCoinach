@@ -14,12 +14,11 @@ using Tharga.Console.Commands.Base;
 /// </summary>
 namespace SaintCoinach.Cmd.Commands {
     public class MdlCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
-        private HousingItem[] _AllFurniture;
+        private readonly CommandContext _context;
 
-        public MdlCommand(ARealmReversed realm)
+        public MdlCommand(CommandContext context)
             : base("furn_mdl_tex", "Export all MDL Furniture/Yard files.") {
-            _Realm = realm;
+            _context = context;
         }
 
         /// <summary>
@@ -28,15 +27,13 @@ namespace SaintCoinach.Cmd.Commands {
         /// <param name="paramList">List of parameters being used in this function</param>
         /// <return name="result">A boolean indicating if the process failed or not.</return>
         public override async Task InvokeAsync(string[] paramList) {
-            var indoor = _Realm.GameData.GetSheet("HousingFurniture");
-            var outdoor = _Realm.GameData.GetSheet("HousingYardObject");
-            _AllFurniture = indoor.Cast<HousingItem>().Concat(outdoor.Cast<HousingItem>()).Where(_ => _.Item != null && _.Item.Key != 0 && _.Item.Name.ToString().Length > 0).OrderBy(_ => _.Item.Name).ToArray();
-
+            var indoor = _context.Tables.HousingFurniture.Where(f => f.Item is { RowId: > 0 })
+                .Select(f => f.ScenePath);
+            var outdoor = _context.Tables.HousingYardObject.Where(f => f.Item is { RowId: > 0 })
+                .Select(f => f.ScenePath);
             var successCount = 0;
             var failCount = 0;
-            foreach (HousingItem outdoorItem in _AllFurniture) {
-                var filePath = outdoorItem.GetScene().File.ToString();
-
+            foreach (var filePath in indoor.Concat(outdoor).Distinct()) {
                 try {
 
                     if (string.IsNullOrWhiteSpace(filePath))
@@ -51,7 +48,7 @@ namespace SaintCoinach.Cmd.Commands {
                     }
                 }
                 catch (Exception e) {
-                    OutputError("Export of {filePath} failed!");
+                    OutputError($"Export of {filePath} failed!");
                     OutputError(e, true);
                     ++failCount;
                 }
@@ -72,7 +69,6 @@ namespace SaintCoinach.Cmd.Commands {
             var resultTexS = false;
 
             try {
-                RawCommand command = new RawCommand(_Realm);
 
                 //Running for mdl
                 resultMdl = WriteFunction(filePath.Replace("asset", "bgparts").Replace("sgb", "mdl"));
@@ -94,9 +90,9 @@ namespace SaintCoinach.Cmd.Commands {
         }
 
         private bool WriteFunction(string filePath) {
-            if (!_Realm.Packs.TryGetFile(filePath, out var file)) return false;
+            if (!_context.Packs.TryGetFile(filePath, out var file)) return false;
             try {
-                var target = new FileInfo(Path.Combine(_Realm.GameVersion, file.Path));
+                var target = new FileInfo(Path.Combine(_context.GameVersion, file.Path));
                 if (!target.Directory.Exists)
                     target.Directory.Create();
 

@@ -12,6 +12,7 @@ namespace SaintCoinach.Graphics {
         public byte Offset;
         public VertexDataType DataType;
         public VertexAttribute Attribute;
-        public int Unknown;             // Always 0 so far
+        public int Unknown;             // Usage index in the low byte, followed by padding.
+        public readonly byte UsageIndex => (byte)Unknown;
     }
 }

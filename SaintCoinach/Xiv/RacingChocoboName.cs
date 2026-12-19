@@ -1,37 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
+#nullable enable
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Collections.Generic;
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    public class RacingChocoboName : XivRow {
-        #region Fields
-        private RacingChocoboNameInfo _Info;
-        #endregion
-
-        #region Properties
-
-        public Text.XivString Name { get { return AsString("Name"); } }
-
-        public RacingChocoboNameInfo Info {
-            get { return _Info ?? (_Info = Sheet.Collection.GetSheet<RacingChocoboNameInfo>()[this.Key]); }
-        }
-
-        public RacingChocoboNameCategory Category { get { return Info.Category; } }
-
-        #endregion
-
-        #region Constructors
-
-        public RacingChocoboName(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public override string ToString() {
-            return Name;
-        }
-    }
+public sealed partial class RacingChocoboName
+{
+    public IEnumerable<RacingChocoboNameInfo> InfoRows =>
+        Source.Sheet.Source.Game.GetSheet("RacingChocoboNameInfo", Source.Sheet.Language)
+            .LookupAll(RowId, nameof(RacingChocoboNameInfo.Name)).Select(v => new RacingChocoboNameInfo(v));
+    public RacingChocoboNameInfo? Info => InfoRows.FirstOrDefault();
+    public RacingChocoboNameCategory? Category => Info?.RacingChocoboNameCategory;
 }

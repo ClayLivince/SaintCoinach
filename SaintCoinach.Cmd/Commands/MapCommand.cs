@@ -13,11 +13,11 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class MapCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public MapCommand(ARealmReversed realm)
+        public MapCommand(CommandContext context)
             : base("maps", "Export all map images.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
@@ -38,10 +38,10 @@ namespace SaintCoinach.Cmd.Commands {
             }
 
             var c = 0;
-            var allMaps = _Realm.GameData.GetSheet<SaintCoinach.Xiv.Map>()
+            var allMaps = _context.Tables.Map
                 .Where(m => m.PlaceName != null);
             if (wikiFileNames) {
-                allMaps = _Realm.GameData.GetSheet<Xiv.Map>();
+                allMaps = _context.Tables.Map;
             }
             var maxLen = allMaps.Count();
             int i = 1;
@@ -52,7 +52,7 @@ namespace SaintCoinach.Cmd.Commands {
                     ++i;
                     continue;
                 }
-                var img = map.MediumImage;
+                var img = map.OpenTexture()?.Decode();
                 if (img == null) {
                     OutputInformation($"[ {i} / {maxLen}] has no Medium Image, Bypassed.");
                     ++i;
@@ -70,7 +70,7 @@ namespace SaintCoinach.Cmd.Commands {
                     outPathSb.Append(FormatToExtension(format));
                 }
                 else {
-                    var territoryName = map.TerritoryType?.Name?.ToString();
+                    var territoryName = map.TerritoryType?.Name.ToString();
                     if (!string.IsNullOrEmpty(territoryName)) {
                         if (territoryName.Length < 3) {
                             outPathSb.AppendFormat("{0}/", territoryName);
@@ -82,8 +82,8 @@ namespace SaintCoinach.Cmd.Commands {
                         outPathSb.AppendFormat("{0} - ", territoryName);
                     }
                     outPathSb.AppendFormat("{0}", ToPathSafeString(map.PlaceName.Name.ToString()));
-                    if (map.LocationPlaceName != null && map.LocationPlaceName.Key != 0 && !map.LocationPlaceName.Name.IsEmpty)
-                        outPathSb.AppendFormat(" - {0}", ToPathSafeString(map.LocationPlaceName.Name.ToString()));
+                    if (map.PlaceNameSub != null && map.PlaceNameSub.RowId != 0 && map.PlaceNameSub.Name.ToString().Length > 0)
+                        outPathSb.AppendFormat(" - {0}", ToPathSafeString(map.PlaceNameSub.Name.ToString()));
                     var mapKey = outPathSb.ToString();
                     fileSet.TryGetValue(mapKey, out int mapIndex);
                     if (mapIndex > 0) {
@@ -93,7 +93,7 @@ namespace SaintCoinach.Cmd.Commands {
                     outPathSb.Append(FormatToExtension(format));
                 }
 
-                var outFile = new FileInfo(Path.Combine(_Realm.GameVersion, outPathSb.ToString()));
+                var outFile = new FileInfo(Path.Combine(_context.GameVersion, outPathSb.ToString()));
                 if (!outFile.Directory.Exists)
                     outFile.Directory.Create();
 
@@ -103,7 +103,12 @@ namespace SaintCoinach.Cmd.Commands {
                     continue;
                 }
 
-                img.Save(outFile.FullName, format);
+                using var bitmap = new System.Drawing.Bitmap(img.Width, img.Height, PixelFormat.Format32bppArgb);
+                var data = bitmap.LockBits(new System.Drawing.Rectangle(0, 0, img.Width, img.Height),
+                    ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                try { System.Runtime.InteropServices.Marshal.Copy(img.Bgra, 0, data.Scan0, img.Bgra.Length); }
+                finally { bitmap.UnlockBits(data); }
+                bitmap.Save(outFile.FullName, format);
                 OutputInformation($"[ {i} / {maxLen}] {map.Id.ToString()}, exported.");
                 ++c;
                 ++i;

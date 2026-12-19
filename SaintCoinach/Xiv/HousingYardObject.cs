@@ -1,23 +1,13 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
 
-namespace SaintCoinach.Xiv {
-    public class HousingYardObject : HousingItem {
-        public const string SgbPathFormat = "bgcommon/hou/outdoor/general/{0:D4}/asset/gar_b0_m{0:D4}.sgb";
+namespace SaintCoinach.Xiv;
 
-        #region Constructors
+public sealed partial class HousingYardObject : IHousingItem
+{
+    public string ScenePath => $"bgcommon/hou/outdoor/general/{ModelKey:D4}/asset/gar_b0_m{ModelKey:D4}.sgb";
+    public Graphics.Sgb.SgbFile? OpenScene() =>
+        Source.Sheet.Source.Excel.PackCollection.TryGetFile(ScenePath, out var file) ? new(file) : null;
+    public override string ToString() => Item?.ToString() ?? base.ToString();
 
-        public HousingYardObject(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public override Graphics.Sgb.SgbFile GetScene() {
-            var sgbPath = string.Format(SgbPathFormat, ModelKey);
-
-            IO.File baseFile;
-            if (!Sheet.Collection.PackCollection.TryGetFile(sgbPath, out baseFile))
-                return null;
-
-            return new Graphics.Sgb.SgbFile(baseFile);
-        }
-    }
+    public bool DestroyedOnRemoval => DestroyOnRemoval;
 }

@@ -10,15 +10,13 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
         private bool _IsCurrentStained;
         private ModelDefinition _CurrentModel;
         private ImcVariant _CurrentVariant;
-        private IEnumerator<Xiv.Items.Equipment> _EquipmentIterator;
+        private IEnumerator<Xiv.Item> _EquipmentIterator;
         private IEnumerator<Xiv.Stain> _StainEnumerator;
         #endregion
 
         #region Constructor
-        public EquipmentImageRendererSource(IEnumerable<Xiv.Item> items) : this(items, null) { }
-        public EquipmentImageRendererSource(IEnumerable<Xiv.Item> items, IEnumerable<Xiv.Stain> stains) : this((IEnumerable<Xiv.Items.Equipment>)items.OfType<Xiv.Items.Equipment>(), stains) { }
-        public EquipmentImageRendererSource(IEnumerable<Xiv.Items.Equipment> equipmentItems) : this(equipmentItems, null) { }
-        public EquipmentImageRendererSource(IEnumerable<Xiv.Items.Equipment> equipmentItems, IEnumerable<Xiv.Stain> stains) {
+        public EquipmentImageRendererSource(IEnumerable<Xiv.Item> equipmentItems) : this(equipmentItems, null) { }
+        public EquipmentImageRendererSource(IEnumerable<Xiv.Item> equipmentItems, IEnumerable<Xiv.Stain> stains) {
             // Doing a ToList first LINQ enumerators can't reset.
             _EquipmentIterator = equipmentItems.ToList().GetEnumerator();
             if (stains != null)
@@ -34,20 +32,19 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
 
             while (_EquipmentIterator.MoveNext()) {
                 var eq = _EquipmentIterator.Current;
-                var charType = eq.GetModelCharacterType();
-                    charType += 100;
-
-                _CurrentModel = eq.GetModel(charType, out _CurrentVariant);
-                if (_CurrentModel == null)
-                    continue;
-
-                RenderFromOppositeSide = eq.ItemUICategory.Key == 1 || eq.ItemUICategory.Key == 10;     // PGL/MNK and books
+                if (eq.EquipSlotCategory is not { } slots) continue;
+                var model = slots.PossibleSlots.Select(slot => eq.OpenModel(slot, eq.ModelCharacterType + 100))
+                    .FirstOrDefault(result => result != null);
+                if (model == null) continue;
+                _CurrentModel = model.ReadDefinition();
+                _CurrentVariant = model.Variant;
+                RenderFromOppositeSide = eq.ItemUICategory?.RowId is 1 or 10;
                 CurrentBoundingBox = _CurrentModel.BoundingBoxes.Value2.Scale(1.35f);    // Not sure what the first one is for, but some are very strange.
 
                 if (_StainEnumerator == null)
                     _IsCurrentStained = false;
                 else
-                    _IsCurrentStained = eq.IsDyeable;
+                    _IsCurrentStained = eq.DyeCount > 0;
 
                 if (_IsCurrentStained) {
                     _StainEnumerator.Reset();
@@ -72,8 +69,8 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
                 ImcVariant = _CurrentVariant,
                 StainKey = null
             };
-            if(_StainEnumerator.Current.Key > 0)
-                variant.StainKey = _StainEnumerator.Current.Key;
+            if(_StainEnumerator.Current.RowId > 0)
+                variant.StainKey = _StainEnumerator.Current.RowId;
 
             CurrentComponent = new Content.ContentModel(_Engine, variant, _CurrentModel);
             CurrentTargetFile = GetTargetFile(_EquipmentIterator.Current, _StainEnumerator.Current);
@@ -82,25 +79,25 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
             return true;
         }
 
-        protected System.IO.FileInfo GetTargetFile(Xiv.Items.Equipment item) {
+        protected System.IO.FileInfo GetTargetFile(Xiv.Item item) {
             return GetTargetFile(item, null);
         }
-        protected virtual System.IO.FileInfo GetTargetFile(Xiv.Items.Equipment item, Xiv.Stain stain) {
+        protected virtual System.IO.FileInfo GetTargetFile(Xiv.Item item, Xiv.Stain stain) {
             const int DirectorySeperationInterval = 100;
 
-            var fileName = string.Format("{0} - {1}", item.Key, item.Name);
+            var fileName = string.Format("{0} - {1}", item.RowId, item.Name);
             if (stain != null)
-                fileName += string.Format(" (s{0:D4} {1})", stain.Key, stain.Name);
-            return new System.IO.FileInfo(System.IO.Path.Combine("Renders", (item.Key - item.Key % DirectorySeperationInterval).ToString(), fileName));
+                fileName += string.Format(" (s{0:D4} {1})", stain.RowId, stain.Name);
+            return new System.IO.FileInfo(System.IO.Path.Combine("Renders", (item.RowId - item.RowId % DirectorySeperationInterval).ToString(), fileName));
         }
-        protected string GetName(Xiv.Items.Equipment item) {
+        protected string GetName(Xiv.Item item) {
             return GetName(item, null);
         }
-        protected virtual string GetName(Xiv.Items.Equipment item, Xiv.Stain stain) {
+        protected virtual string GetName(Xiv.Item item, Xiv.Stain stain) {
             var sb = new StringBuilder();
             sb.Append(item.Name);
-            if(stain != null && stain.Key > 0)
-                sb.AppendFormat(" (s{0:D4} {1})", stain.Key, stain.Name);
+            if(stain != null && stain.RowId > 0)
+                sb.AppendFormat(" (s{0:D4} {1})", stain.RowId, stain.Name);
             return sb.ToString();
         }
 

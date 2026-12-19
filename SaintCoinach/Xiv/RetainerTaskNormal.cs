@@ -1,29 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+#nullable enable
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Collections.Generic;
 
-namespace SaintCoinach.Xiv {
-    public class RetainerTaskNormal : RetainerTaskBase {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Item Item { get { return As<Item>(); } }
-        public IEnumerable<int> Quantities {
-            get {
-                const int Count = 5;
-                for (var i = 0; i < Count; ++i)
-                    yield return AsInt32("Quantity", i);
-            }
-        }
-        public override IEnumerable<Item> Items { get { yield return Item; } }
+public sealed partial class RetainerTaskNormal : IItemSource
+{
+    public IEnumerable<Item> Items { get { if (Item is { } item) yield return item; } }
 
-        #endregion
-
-        #region Constructors
-
-        public RetainerTaskNormal(IXivSheet sheet, SaintCoinach.Ex.Relational.IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-    }
+    public IEnumerable<int> Quantities => Quantity.Select(value => (int)value);
 }

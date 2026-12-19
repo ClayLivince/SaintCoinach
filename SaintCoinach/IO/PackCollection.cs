@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Linq;
+using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 
@@ -7,7 +8,7 @@ namespace SaintCoinach.IO {
     public class PackCollection : IDisposable {
         #region Fields
 
-        private readonly Dictionary<PackIdentifier, Pack> _Packs = new();
+        private readonly Dictionary<(PackIdentifier Id, bool DVariant), Pack> _Packs = new();
         private bool _disposed;
 
         #endregion
@@ -35,6 +36,39 @@ namespace SaintCoinach.IO {
 
         #endregion
 
+        public IEnumerable<FileInfo> IndexFiles() =>
+            DataDirectory.EnumerateFiles("*.win32.*", SearchOption.AllDirectories)
+                .Where(f => f.Extension is ".index" or ".index2");
+
+        public IEnumerable<(PackIdentifier Identifier, bool DVariant)> InstalledPacks() {
+            var seen = new HashSet<(PackIdentifier, bool)>();
+            foreach (var f in IndexFiles().OrderBy(f => f.Name.Split('.')[0], StringComparer.Ordinal)
+                .ThenBy(f => f.Name.Contains(".d.", StringComparison.Ordinal))) {
+                var parts = f.Name.Split('.');
+                if (parts.Length is not (3 or 4) || parts[0].Length != 6 ||
+                    parts[1] != "win32" || parts.Length == 4 && parts[2] != "d" ||
+                    !int.TryParse(parts[0], System.Globalization.NumberStyles.HexNumber, null, out int id)) continue;
+                if (!PackIdentifier.KeyToTypeMap.ContainsKey((byte)(id >> 16)) ||
+                    !PackIdentifier.KeyToExpansionMap.ContainsKey((byte)(id >> 8))) continue;
+                var key = new PackIdentifier((byte)(id >> 16), (byte)(id >> 8), (byte)id);
+                if (seen.Add((key, parts.Length == 4)))
+                    yield return (key, parts.Length == 4);
+            }
+        }
+
+        // Resolve paths in the base pack first. Explicit pack requests always retain their variant.
+        private readonly Dictionary<PackIdentifier, Pack[]> _installed = new();
+        public IReadOnlyList<Pack> InstalledVariants(PackIdentifier id) {
+            lock (_Packs) {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                if (_installed.TryGetValue(id, out var found)) return found;
+                var variants = new List<Pack>(2);
+                foreach (bool variant in new[] { false, true })
+                    if (Pack.IsInstalled(DataDirectory, id, variant)) variants.Add(GetPack(id, variant));
+                return _installed[id] = variants.ToArray();
+            }
+        }
+
         #region Get
 
         public bool FileExists(string path) {
@@ -46,12 +80,14 @@ namespace SaintCoinach.IO {
             return pack.GetFile(path);
         }
 
-        public Pack GetPack(PackIdentifier id) {
+        public Pack GetPack(PackIdentifier id) => GetPack(id, false);
+
+        public Pack GetPack(PackIdentifier id, bool dVariant) {
             lock (_Packs) {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (!_Packs.TryGetValue(id, out var pack)) {
-                    pack = new Pack(this, DataDirectory, id);
-                    _Packs.Add(id, pack);
+                if (!_Packs.TryGetValue((id, dVariant), out var pack)) {
+                    pack = new Pack(this, DataDirectory, id, dVariant);
+                    _Packs.Add((id, dVariant), pack);
                 }
                 return pack;
             }
@@ -63,12 +99,13 @@ namespace SaintCoinach.IO {
                 _disposed = true;
                 foreach (var pack in _Packs.Values) pack.Dispose();
                 _Packs.Clear();
+                _installed.Clear();
             }
         }
 
         public Pack GetPack(string path) {
-            var id = PackIdentifier.Get(path);
-            return GetPack(id);
+            if (TryGetPack(path, out var pack)) return pack;
+            return GetPack(PackIdentifier.Get(path));
         }
 
         public bool TryGetFile(string path, out File file) {
@@ -79,27 +116,12 @@ namespace SaintCoinach.IO {
             return false;
         }
 
-        bool PACK_FILE_NOT_FOUND_ERROR_REPORTED = false;
-
         public bool TryGetPack(string path, out Pack pack) {
             pack = null;
-
-            if (!PackIdentifier.TryGet(path, out var id))
-                return false;
-
-            try {
-                pack = GetPack(id);
-            } catch (FileNotFoundException notFound) {
-                if (!PACK_FILE_NOT_FOUND_ERROR_REPORTED) {
-                    System.Diagnostics.Debug.WriteLine($"Path {path} requested pack {id.Expansion}/{id.Type}-{id.Number} should exist, but not found actually. Maybe we are handling incomplete game installation. This error will be muted.");
-                    System.Diagnostics.Debug.WriteLine(notFound.Message);
-                    Console.WriteLine($"Path {path} requested pack {id.Expansion}/{id.Type}-{id.Number} should exist, but not found actually. Maybe we are handling incomplete game installation. This error will be muted.");
-                    Console.WriteLine(notFound.Message);
-                    PACK_FILE_NOT_FOUND_ERROR_REPORTED = true;
-                }
-                
-                return false;
-            }
+            if (!PackIdentifier.TryGet(path, out var id)) return false;
+            var packs = InstalledVariants(id);
+            if (packs.Count == 0) return false;
+            pack = packs.Count > 1 && !packs[0].FileExists(path) && packs[1].FileExists(path) ? packs[1] : packs[0];
             return true;
         }
 

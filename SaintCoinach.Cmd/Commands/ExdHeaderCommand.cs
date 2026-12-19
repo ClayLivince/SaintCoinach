@@ -1,5 +1,5 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,38 +10,39 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class ExdHeaderCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public ExdHeaderCommand(ARealmReversed realm)
+        public ExdHeaderCommand(CommandContext context)
             :base("exdheader", "Export all data headers.") {
-            _Realm = realm;
+            _context = context;
         }
 
         #pragma warning disable CS1998
         public override async Task InvokeAsync(string[] paramList) {
             var headers = new List<SheetHeader>();
-            foreach (var name in _Realm.GameData.AvailableSheets) {
+            foreach (var name in _context.GameData.AvailableSheets) {
                 var header = new SheetHeader() { Name = name, Columns = new List<SheetColumn>() };
                 headers.Add(header);
 
-                var sheet = _Realm.GameData.GetSheet(name);
-                foreach (var relationalColumn in sheet.Header.Columns) {
+                var sheet = _context.GameData.GetSheet(name);
+                var names = _context.ColumnNames(name);
+                foreach (var column in sheet.Header.Columns) {
                     header.Columns.Add(new SheetColumn() {
-                        Name = relationalColumn.Name,
-                        Type = relationalColumn.Reader.Type.Name
+                        Name = names.GetValueOrDefault(column.Index),
+                        Type = column.Reader.Type.Name
                     });
                 }
             }
 
-            System.IO.Directory.CreateDirectory(_Realm.GameVersion);
+            System.IO.Directory.CreateDirectory(_context.GameVersion);
 
-            var settings = new JsonSerializerSettings() {
-                Formatting = Formatting.Indented,
-                NullValueHandling = NullValueHandling.Ignore
+            var settings = new JsonSerializerOptions {
+                IncludeFields = true,
+                WriteIndented = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
             };
-
-            var json = JsonConvert.SerializeObject(headers, settings);
-            File.WriteAllText(Path.Combine(_Realm.GameVersion, "exd-header.json"), json);
+            var json = JsonSerializer.Serialize(headers, settings);
+            File.WriteAllText(Path.Combine(_context.GameVersion, "exd-header.json"), json);
         }
 
         private class SheetHeader {

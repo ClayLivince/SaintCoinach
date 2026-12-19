@@ -1,68 +1,33 @@
-using SaintCoinach.Ex.Relational;
-using SaintCoinach.Imaging;
-using System;
+#nullable enable
+using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
-namespace SaintCoinach.Xiv {
-    public class Companion : XivRow, IQuantifiableXivString {
-        #region Fields
-        private CompanionTransient _CompanionTransient;
-        #endregion
+namespace SaintCoinach.Xiv;
 
-        #region Properties
+public sealed partial class Companion
+{
+    // Combat stats, strengths, skill and descriptions share the companion's row ID.
+    public CompanionTransient? Details =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).CompanionTransient.TryGetRow(RowId, out var row)
+            ? row : null;
 
-        public Text.XivString Singular { get { return AsString("Singular"); } }
-        public Text.XivString Plural { get { return Sheet.Collection.ActiveLanguage == Ex.Language.Japanese ? Singular : AsString("Plural"); } }
-        public Text.XivString Description { get { return CompanionTransient.Description; } }
-        public Text.XivString GuideDescription { get { return CompanionTransient.GuideDescription; } }
-        public Text.XivString Tooltip { get { return CompanionTransient.Tooltip; } }
-        public ImageFile Icon { get { return AsImage("Icon"); } }
-        public byte Cost {  get { return As<byte>("Cost"); } }
-        public UInt16 HP { get { return As<UInt16>("HP"); } }
-        public byte Attack {  get { return CompanionTransient.Attack; } }
-        public byte Defense { get { return CompanionTransient.Defense; } }
-        public byte Speed {  get { return CompanionTransient.Speed; } }
-        public bool HasAreaAttack {  get { return CompanionTransient.HasAreaAttack; } }
-        public bool StrongVsGate { get { return CompanionTransient.StrongVsGate; } }
-        public bool StrongVsEye { get { return CompanionTransient.StrongVsEye; } }
-        public bool StrongVsShield { get { return CompanionTransient.StrongVsShield; } }
-        public bool StrongVsArcana { get { return CompanionTransient.StrongVsArcana; } }
-        public MinionSkillType SkillType { get { return CompanionTransient.SkillType; } }
-        public byte SpecialActionCost { get { return As<byte>("Skill{Cost}"); } }
-        public UInt16 SpecialActionAngle {  get { return As<UInt16>("Skill{Angle}"); } }
-        public MinionRace Race {  get { return As<MinionRace>(); } }
-        public ModelChara ModelChara => As<ModelChara>("Model");
+    public string DisplayPlural => Source.Sheet.Language == Language.Japanese ? Singular.ToString() : Plural.ToString();
+    public LocalizedText? Description => Details?.Description;
+    public LocalizedText? GuideDescription => Details?.DescriptionEnhanced;
+    public LocalizedText? Tooltip => Details?.Tooltip;
+    public MinionSkillType? SkillType => Details?.MinionSkillType;
 
-        public CompanionTransient CompanionTransient { get { return _CompanionTransient ?? (_CompanionTransient = BuildTransient()); } }
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public Companion(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return Singular;
-        }
-
-        #region IQuantifiableName Members
-        string IQuantifiable.Singular {
-            get { return Singular; }
-        }
-
-        string IQuantifiable.Plural {
-            get { return Plural; }
-        }
-        #endregion
-
-        private CompanionTransient BuildTransient()
-        {
-            return this.Sheet.Collection.GetSheet<CompanionTransient>()[Key];
-        }
-    }
+    public byte SpecialActionCost => SkillCost;
+    public ushort SpecialActionAngle => SkillAngle;
+    public MinionRace? Race => MinionRace;
+    public ModelChara? ModelChara => Model;
+    public CompanionTransient? CompanionTransient => Details;
+    public byte? Attack => Details?.Attack;
+    public byte? Defense => Details?.Defense;
+    public byte? Speed => Details?.Speed;
+    public bool? HasAreaAttack => Details?.HasAreaAttack;
+    public bool? StrongVsGate => Details?.StrengthGate;
+    public bool? StrongVsShield => Details?.StrengthShield;
+    public bool? StrongVsEye => Details?.StrengthEye;
+    public bool? StrongVsArcana => Details?.StrengthArcana;
 }

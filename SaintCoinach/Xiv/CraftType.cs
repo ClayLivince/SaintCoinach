@@ -1,34 +1,17 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using System.Collections.Generic;
 
-namespace SaintCoinach.Xiv {
-    public class CraftType : XivRow {
-        #region Static
+namespace SaintCoinach.Xiv;
 
-        // XXX: Here be magic number
-        private const int ClassJobOffset = 8;
-
-        #endregion
-
-        #region Properties
-
-        public Text.XivString Name { get { return AsString("Name"); } }
-
-        public ClassJob ClassJob { get { return Sheet.Collection.GetSheet<ClassJob>()[ClassJobOffset + Key]; } }
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public CraftType(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return Name;
+public sealed partial class CraftType
+{
+    public ClassJob? ClassJob
+    {
+        get
+        {
+            var game = Source.Sheet.Source.Game;
+            return game.Rules.Id("craftJobs", RowId) is int job &&
+                game.Tables.In(Source.Sheet.Language).ClassJob.TryGetRow(job, out var row) ? row : null;
         }
     }
 }

@@ -1,26 +1,9 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class RelicNoteCategory : XivRow {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Text.XivString Text { get { return AsString("Text"); } }
-        public RelicNoteCategoryText RelicNoteCategoryText { get { return As<RelicNoteCategoryText>(); } }
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public RelicNoteCategory(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return Text;
-        }
-    }
+public sealed partial class RelicNoteCategory
+{
+    public LocalizedText RelicNoteCategoryText => Text;
 }

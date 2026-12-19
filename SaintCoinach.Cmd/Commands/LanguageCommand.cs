@@ -11,16 +11,16 @@ namespace SaintCoinach.Cmd.Commands {
     using Ex;
 
     public class LanguageCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public LanguageCommand(ARealmReversed realm)
+        public LanguageCommand(CommandContext context)
             : base("lang", "Change the language.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
             if (paramList.Length == 0) {
-                OutputInformation($"Current language: {_Realm.GameData.ActiveLanguage}");
+                OutputInformation($"Current language: {_context.GameData.ActiveLanguage}");
                 return;
             }
             var param = paramList[0].Trim();
@@ -31,7 +31,11 @@ namespace SaintCoinach.Cmd.Commands {
                     return;
                 }
             }
-            _Realm.GameData.ActiveLanguage = newLang;
+            if (!_context.Game.Languages.Contains(newLang)) {
+                OutputError($"Language not installed: {newLang}");
+                return;
+            }
+            _context.GameData.ActiveLanguage = newLang;
         }
     }
 }

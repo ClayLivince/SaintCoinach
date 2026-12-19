@@ -4,9 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SaintCoinach.Xiv;
-using SaintCoinach.Ex;
-using SaintCoinach.Ex.Relational;
+using System.Globalization;
 using Tharga.Console.Commands.Base;
 
 #pragma warning disable CS1998
@@ -15,12 +13,12 @@ namespace SaintCoinach.Cmd.Commands
 {
     public class SqlExport : AsyncActionCommandBase
     {
-        private ARealmReversed _Realm;
-        
-        public SqlExport(ARealmReversed realm) : 
+        private readonly CommandContext _context;
+
+        public SqlExport(CommandContext context) :
             base("sql", "Exports the EXD data as SQL schema and associated imports.")
         {
-            _Realm = realm;
+            _context = context;
         }
 
         private string GetSqlType(Type type)
@@ -47,191 +45,59 @@ namespace SaintCoinach.Cmd.Commands
                     return "FLOAT";
                 case "Double":
                     return "DOUBLE";
-                case "Quad":
+                case "Int64": return "BIGINT";
+                case "UInt64":
                     return "BIGINT UNSIGNED";
-                
+
                 default:
                     throw new NotImplementedException( $"The type {type.Name} doesn't have an SQL type mapping");
             }
         }
-        
-        static bool IsUnescaped(object self) {
-            return (self is Boolean
-                    || self is Byte
-                    || self is SByte
-                    || self is Int16
-                    || self is Int32
-                    || self is Int64
-                    || self is UInt16
-                    || self is UInt32
-                    || self is UInt64
-                    || self is Single
-                    || self is Double);
-        }
 
-        private string GetTableName(ISheet sheet)
+        private static string Literal(object value) => value switch
         {
-            return $"`{sheet.Name.Replace("/", "_")}`";
-        }
-
-        private void DoRowData(ISheet sheet, XivRow row, List<string> data, StringBuilder sb)
-        {
-            for (int i = 0; i < sheet.Header.ColumnCount; i++)
-            {
-                var o = row.GetRaw(i);
-
-                if (o is Quad)
-                {
-                    var q = (Quad)o;
-                    data.Add(q.ToInt64().ToString());
-                    continue;
-                }
-
-                if (IsUnescaped(o))
-                {
-                    data.Add(o.ToString());
-                    continue;
-                }
-                    
-                string d = o.ToString();
-                if (string.IsNullOrEmpty(d))
-                    d = "NULL";
-                else
-                {
-                    d = $"'{d.Replace("'", "\\'")}'";
-                }
-                data.Add(d);
-            }
-            
-            sb.AppendLine($"  ( {string.Join(", ", data)} ),");
-        }
-
-        private void WriteVariant1Rows(ISheet sheet, StringBuilder sb)
-        {
-            var rows = sheet.Cast<XivRow>();
-            var cols = new List<string>();
-            
-            cols.Add("`_Key`");
-
-            foreach (var col in sheet.Header.Columns.Cast<RelationalColumn>())
-            {
-                string name = string.IsNullOrEmpty(col.Name) ? $"unk{col.Index}" : col.Name;
-                
-                cols.Add($"`{name}`");
-            }
-
-            sb.AppendLine($"INSERT INTO {GetTableName(sheet)} ({string.Join(", ", cols)}) VALUES ");
-            
-            foreach (var row in rows)
-            {
-                var data = new List<string>();
-                data.Add(row.Key.ToString());
-
-                DoRowData(sheet, row, data, sb);
-            }
-
-            sb.Remove(sb.Length - 3, 3);
-            sb.AppendLine(";");
-        }
-
-        private void WriteVairant2Rows(ISheet sheet, StringBuilder sb)
-        {
-            var rows = sheet.Cast<XivSubRow>();
-            var cols = new List<string>();
-            
-            cols.Add("`_Key`");
-            cols.Add("`_SubKey`");
-
-            foreach (var col in sheet.Header.Columns.Cast<RelationalColumn>())
-            {
-                string name = string.IsNullOrEmpty(col.Name) ? $"unk{col.Index}" : col.Name;
-                
-                cols.Add($"`{name}`");
-            }
-
-            sb.AppendLine($"INSERT INTO {GetTableName(sheet)} ({string.Join(", ", cols)}) VALUES ");
-
-            foreach (var row in rows)
-            {
-                var data = new List<string>();
-                data.Add(row.ParentRow.Key.ToString());
-                data.Add(row.Key.ToString());
-
-                DoRowData(sheet, row, data, sb);
-            }
-
-            sb.Remove(sb.Length - 3, 3);
-            sb.AppendLine(";");
-        }
-
-        private void WriteRows(ISheet sheet, StringBuilder sb)
-        {
-            if (sheet.Header.Variant == 1)
-                WriteVariant1Rows(sheet, sb);
-            else
-                WriteVairant2Rows(sheet, sb);
-        }
+            null => "NULL",
+            bool flag => flag ? "1" : "0",
+            IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
+            _ => "'" + value.ToString().Replace("\\", "\\\\").Replace("'", "''").Replace("\0", "\\0") + "'"
+        };
 
         public override async Task InvokeAsync(string[] paramList)
         {
-            var imports = new List<string>();
-            
-            // .Where(n => !n.Contains("quest/") && !n.Contains("custom/"))
-            foreach (var name in _Realm.GameData.AvailableSheets)
+            var excel = _context.GameData;
+            IEnumerable<string> tables = paramList.Length == 0 ? excel.AvailableSheets : paramList.Select(excel.FixName);
+            using var output = new StreamWriter("schema.sql", false, new UTF8Encoding(false));
+            foreach (var name in tables)
             {
-                var sheet = _Realm.GameData.GetSheet(name);
-                var variant = sheet.Header.Variant;
-                var sheet2 = sheet as XivSheet2<XivSubRow>;
-                
-                Console.WriteLine($"Sheet: {name}, variant: {variant}");
-
-                if (sheet.Count == 0)
-                    continue;
-
-                var sb = new StringBuilder();
-
-                sb.AppendLine($"CREATE TABLE {GetTableName(sheet)} (");
-                
-                // key meme
-                if (sheet.Header.Variant == 1)
+                var sheet = excel.GetSheet(name, _context.Language);
+                var names = _context.ColumnNames(name);
+                var table = name.Replace("/", "_").Replace("`", "``");
+                var columns = sheet.Header.Columns.ToArray();
+                var hasSub = sheet.Header.Variant == 2;
+                output.WriteLine($"CREATE TABLE `{table}` (");
+                output.WriteLine("  `_Key` INT NOT NULL,");
+                if (hasSub) output.WriteLine("  `_SubKey` INT NOT NULL,");
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "_Key", "_SubKey" };
+                foreach (var column in columns)
                 {
-                    sb.AppendLine($"  `_Key` INT NOT NULL,");
+                    var label = names.GetValueOrDefault(column.Index, $"unk{column.Index}");
+                    if (label.Length > 64 || !seen.Add(label))
+                    {
+                        label = $"column_{column.Index}";
+                        while (!seen.Add(label)) label += "_";
+                    }
+                    output.WriteLine($"  `{label.Replace("`", "``")}` {GetSqlType(column.Reader.Type)},");
                 }
-                else
+                output.WriteLine(hasSub ? "  PRIMARY KEY (`_Key`, `_SubKey`)" : "  PRIMARY KEY (`_Key`)");
+                output.WriteLine(") COLLATE='utf8mb4_unicode_ci' ENGINE=MyISAM;");
+                foreach (var (id, sub, row) in ExdHelper.Rows(sheet))
                 {
-                    sb.AppendLine($"  `_Key` INT NOT NULL,");
-                    sb.AppendLine($"  `_SubKey` INT NOT NULL,");
+                    output.Write($"INSERT INTO `{table}` VALUES ({id}");
+                    if (sub.HasValue) output.Write($",{sub}");
+                    foreach (var column in columns) output.Write("," + Literal(row.GetRaw(column.Index)));
+                    output.WriteLine(");");
                 }
-                
-                // add cols
-                foreach (var column in sheet.Header.Columns)
-                {
-                    var colName = column.Name;
-                    if (string.IsNullOrEmpty(colName))
-                        colName = $"unk{column.Index}";
-                    
-                    sb.AppendLine($"  `{colName}` {GetSqlType(column.Reader.Type)},");
-                }
-                
-                // primary key
-                if (sheet.Header.Variant == 1)
-                {
-                    sb.AppendLine($"  PRIMARY KEY (`_Key`)");
-                }
-                else
-                {
-                    sb.AppendLine($"  PRIMARY KEY (`_Key`, `_SubKey`)");
-                }
-            
-                sb.AppendLine(") COLLATE='utf8mb4_unicode_ci' ENGINE=MyISAM;");
-                sb.AppendLine();
-                
-                WriteRows(sheet, sb);
-                
-                imports.Add(sb.ToString());
             }
-            
-            File.WriteAllText("schema.sql", string.Join(Environment.NewLine, imports));
         }
     }
 }

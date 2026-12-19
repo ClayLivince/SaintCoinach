@@ -94,7 +94,7 @@ namespace SaintCoinach.Graphics.Viewer.Interop
         }
 
         // This is monster-specific because the loading of actual materials assumes b0000 for some reason?
-        public static void ExportMonsterMaterials(ARealmReversed realm, string folder, MaterialDefinition[] thisDefinitionMaterials, ImcVariant variant)
+        public static void ExportMonsterMaterials(SaintCoinach.IO.PackCollection packs, string folder, MaterialDefinition[] thisDefinitionMaterials, ImcVariant variant)
         {
             string format = "chara/monster/m{0}/obj/body/b{1}/material/v{2:D4}{3}";
             
@@ -104,7 +104,7 @@ namespace SaintCoinach.Graphics.Viewer.Interop
                 string m = path.Substring(path.IndexOf("_m") + 2, 4);
                 string b = path.Substring(path.IndexOf("_m") + 7, 4);
 
-                Material mat = new Material(material, realm.Packs.GetFile(String.Format(format, m, b, variant.Variant, path)), variant);
+                Material mat = new Material(material, packs.GetFile(String.Format(format, m, b, variant.Variant, path)), variant);
                 foreach (var tex in mat.TexturesFiles)
                 {
                     string texFile = tex.Path.Substring(tex.Path.LastIndexOf('/')).Replace(".tex", ".png");

@@ -11,7 +11,7 @@ namespace SaintCoinach.Definitions;
 
 public readonly record struct IconReference(int Id)
 {
-    public string Path => $"ui/icon/{Id / 1000:D3}000/{Id:D6}.tex";
+    public string Path => Imaging.IconHelper.PathFor(Id);
 }
 public readonly record struct Byte4(byte A, byte B, byte C, byte D);
 
@@ -26,17 +26,30 @@ public sealed class DefinedValue
     internal DefinedValue(DefinedSheet sheet, IDataRow row, int id, int? sub, string path) =>
         (Sheet, Row, RowId, SubId, Path) = (sheet, row, id, sub, path);
 
-    public DefinedValue this[string field] => At(Path.Length == 0 ? field : Path + "." + field);
+    public DefinedValue this[string field] => At(Sheet.Binding.Child(Path, field));
     public DefinedValue this[int index] => At($"{Path}[{index}]");
     public DefinedValue this[Language language] => In(language);
-    public DefinedValue In(Language language) => Sheet.In(language).Get(RowId, SubId).At(Path);
+    public DefinedValue In(Language language)
+    {
+        Sheet.Source.Game.EnsureOpen();
+        return language == Sheet.Language ? this : Sheet.In(language).Get(RowId, SubId).At(Path);
+    }
+
+    internal T ReadField<T>(string name, Func<IDataRow, int, T> read)
+    {
+        Sheet.Source.Game.EnsureOpen();
+        var path = Sheet.Binding.Child(Path, name);
+        if (Sheet.Binding.Fields.TryGetValue(path, out var field) && field.Converter.Kind == ConverterKind.None)
+            return read(Row, field.Column);
+        return At(path).Read<T>();
+    }
 
     public bool TryIn(Language language, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DefinedValue? translated)
     {
         translated = null;
         var game = Sheet.Source.Game;
         game.EnsureOpen();
-        if (!game.Languages.Contains(language) || !game.CheckSheet(Sheet.Name, language).Compatible) return false;
+        if (!game.Languages.Contains(language) || !game.CanReadSheet(Sheet.Name, language)) return false;
         var other = Sheet.In(language);
         if (other.HasSubrows != Sheet.HasSubrows || !other.Binding.Contains(Path) ||
             !other.TryGetRow(RowId, out var target, SubId)) return false;
@@ -57,10 +70,11 @@ public sealed class DefinedValue
     public IEnumerable<DefinedValue> Subrows => Row is Parent parent
         ? parent.SubRowKeys.Select(id => Sheet[RowId, id])
         : throw new InvalidOperationException("A subrow group is required.");
-    private int[] Indices => Sheet.Binding.Arrays.TryGetValue(Path, out var indices) ? indices :
+    private string[] ElementPaths => Sheet.Binding.Arrays.TryGetValue(Path, out var indices) ? indices :
         throw new InvalidOperationException($"{Sheet.Name}.{Path} is not an array.");
-    public int Count => Indices.Length;
-    public IEnumerable<DefinedValue> Elements => Indices.Select(i => this[i]);
+    public int Count => ElementPaths.Length;
+    internal DefinedValue ElementAt(int ordinal) => At(ElementPaths[ordinal]);
+    public IEnumerable<DefinedValue> Elements => ElementPaths.Select(At);
     private FlatField Field => Sheet.Binding.Fields.TryGetValue(Path, out var scalar) ? scalar :
         throw new InvalidOperationException($"{Sheet.Name}.{Path} is not a scalar.");
     public int Column => Field.Column;
@@ -103,10 +117,7 @@ public sealed class DefinedValue
             case ConverterKind.Icon when key <= 999999: return new IconReference(key);
             case ConverterKind.Link: return Lookup(converter.Targets, key) ?? raw;
             case ConverterKind.Generic:
-                var targets = Sheet.Source.Definitions.Values
-                    .Where(d => d.Versions.Any(v => v.IsGenericReferenceTarget))
-                    .Select(d => d.Sheet).Order(StringComparer.Ordinal);
-                return Lookup(targets, key, generic: true) ?? raw;
+                return Lookup(Sheet.Source.GenericTargets, key, generic: true) ?? raw;
             case ConverterKind.Tomestone:
                 return Lookup(["TomestonesItem"], key, "Tomestones", "Item") ?? Lookup(["Item"], key) ?? raw;
             case ConverterKind.Conditional:
@@ -124,9 +135,8 @@ public sealed class DefinedValue
         var source = Sheet.Source;
         foreach (var target in targets)
         {
-            var check = source.Inspect(target);
-            if (!check.Compatible) continue;
-            if (generic && !source.Definitions[target].FindVersion(check.Fingerprint!.Value)!.IsGenericReferenceTarget)
+            if (!source.CanRead(target)) continue;
+            if (generic && !source.Bind(target).GenericTarget)
                 continue;
             var sheet = source.Game.GetSheet(target, Sheet.Language);
             var match = sheet.Lookup(key, index);

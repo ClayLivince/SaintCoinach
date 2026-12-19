@@ -1,118 +1,33 @@
-﻿using System.Collections.Generic;
+#nullable enable
+using SaintCoinach.Definitions;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    /// <summary>
-    ///     Class representing a territory (zone).
-    /// </summary>
-    public class TerritoryType : XivRow {
-        #region Fields
+public sealed partial class TerritoryType
+{
+    public IEnumerable<Map> Maps => Source.Sheet.Source.Game.GetSheet("Map", Source.Sheet.Language)
+        .LookupAll(RowId, nameof(Map.TerritoryType)).Select(v => new Map(v));
 
-        /// <summary>
-        ///     <see cref="WeatherRate" /> of the current territory.
-        /// </summary>
-        private WeatherRate _WeatherRate;
-
-        private Dictionary<uint, Map> _MapsByIndex;
-        #endregion
-
-        #region Properties
-
-        /// <summary>
-        ///     Gets the name of the current territory.
-        /// </summary>
-        /// <value>The name of the current territory.</value>
-        public Text.XivString Name { get { return AsString("Name"); } }
-
-        /// <summary>
-        ///     Gets the identifier used for the current territory.
-        /// </summary>
-        /// <value>The identifier used for the current territory.</value>
-        public Text.XivString Bg { get { return AsString("Bg"); } }
-
-        /// <summary>
-        ///     Gets the <see cref="Map" /> of the current territory.
-        /// </summary>
-        /// <value>The <see cref="Map" /> of the current territory.</value>
-        public Map Map { get { return As<Map>(); } }
-
-        /// <summary>
-        ///     Gets the <see cref="PlaceName" /> of the current territory.
-        /// </summary>
-        /// <value>The <see cref="PlaceName" /> of the current territory.</value>
-        public PlaceName PlaceName { get { return As<PlaceName>("PlaceName"); } }
-
-        /// <summary>
-        ///     Gets the <see cref="PlaceName" /> of the region the current map is in.
-        /// </summary>
-        /// <value>The <see cref="PlaceName" /> of the region the current map is in.</value>
-        public PlaceName RegionPlaceName { get { return As<PlaceName>("PlaceName{Region}"); } }
-
-        /// <summary>
-        ///     Gets the <see cref="PlaceName" /> of the zone the current territory is in.
-        /// </summary>
-        /// <value>The <see cref="PlaceName" /> of the zone the current territory is in.</value>
-        public PlaceName ZonePlaceName { get { return As<PlaceName>("PlaceName{Zone}"); } }
-
-        /// <summary>
-        ///     Gets the <see cref="WeatherRate" /> of the current territory.
-        /// </summary>
-        /// <value>The <see cref="WeatherRate" /> of the current territory.</value>
-        public WeatherRate WeatherRate {
-            get {
-                if (_WeatherRate != null) return _WeatherRate;
-
-                var rateKey = AsInt32("WeatherRate");
-                return _WeatherRate = Sheet.Collection.GetSheet<WeatherRate>()[rateKey];
-            }
-        }
-
-        #endregion
-
-        #region Constructors
-
-        /// <summary>
-        ///     Initializes a new instance of the <see cref="TerritoryType" /> class.
-        /// </summary>
-        /// <param name="sheet"><see cref="IXivSheet" /> containing this object.</param>
-        /// <param name="sourceRow"><see cref="IRelationalRow" /> to read data from.</param>
-        public TerritoryType(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public Map GetRelatedMap(uint index) {
-            if (_MapsByIndex == null)
-                _MapsByIndex = BuildMapIndex();
-
-            if (_MapsByIndex.TryGetValue(index, out var map))
-                return map;
-
-            // Fallback to the default map.  This may not be accurate.
-            return Map;
-        }
-
-        private Dictionary<uint, Map> BuildMapIndex() {
-            var maps = Sheet.Collection.GetSheet<Map>()
-                .Where(m => m.TerritoryType != null && m.TerritoryType.Key == Key);
-
-            var index = new Dictionary<uint, Map>();
-
-            foreach (var map in maps) {
-                var mapId = map.Id.ToString();
-                if (string.IsNullOrEmpty(mapId))
-                    continue;
-
-                var mapIndex = mapId.Substring(mapId.IndexOf("/") + 1);
-                var convertedIndex = uint.Parse(mapIndex);
-                if (index.ContainsKey(convertedIndex))
-                    continue; // Skip it for now.
-
-                index[convertedIndex] = map;
-            }
-
-            return index;
+    public Map? GetRelatedMap(uint index) => Maps.FirstOrDefault(m => m.FloorIndex == index) ?? Map;
+    public Weather? Forecast(DateTimeOffset time) => EffectiveWeatherRate?.Forecast(time);
+    public IEnumerable<Weather> PossibleWeathers => EffectiveWeatherRate?.PossibleWeathers ?? [];
+    public IEnumerable<WeatherGroup> WeatherGroups
+    {
+        get
+        {
+            var tables = Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+            if (DefinedValue.Key(Source[nameof(WeatherRate)].Raw) is > 0 and int key &&
+                tables.Supports(nameof(WeatherGroup)))
+                foreach (var row in tables.WeatherGroup.GetOrEmpty(key)) yield return row;
         }
     }
+
+    public WeatherRate? EffectiveWeatherRate =>
+        WeatherRate ?? WeatherGroups.FirstOrDefault(g => g.SubId == 0)?.WeatherRate;
+
+    public PlaceName? RegionPlaceName => PlaceNameRegion;
+    public PlaceName? ZonePlaceName => PlaceNameZone;
 }

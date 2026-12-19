@@ -1,40 +1,25 @@
-﻿using SaintCoinach.Ex.Relational;
-using SaintCoinach.Imaging;
+#nullable enable
+using SaintCoinach.Definitions;
+using System.Linq;
 using System.Collections.Generic;
 
-namespace SaintCoinach.Xiv {
-    public class CharaMakeType : XivRow, IXivRow {
-        private CharaMakeFeatureIcon[] _Items;
-        #region Properties
-        public Race Race { get { return As<Race>(); } }
-        public Tribe Tribe { get { return As<Tribe>(); } }
-        public IEnumerable<CharaMakeFeatureIcon> FacialFeatureIcon { get { return _Items ?? (_Items = BuildItems()); } }
-        public int Gender { get { return AsInt32("Gender"); } }
-        #endregion
+namespace SaintCoinach.Xiv;
 
-
-        public CharaMakeType(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        private CharaMakeFeatureIcon[] BuildItems() {
-            const int Count = 56;
-
-            var items = new List<CharaMakeFeatureIcon>();
-
-            for (var i = 0; i < Count; ++i) {
-                var item = AsImage("FacialFeatureIcon", i);
-                if (item == null) continue;
-                items.Add(new CharaMakeFeatureIcon(item, i));
-            }
-
-            return items.ToArray();
-        }
-        public class CharaMakeFeatureIcon {
-            public ImageFile FacialFeatureIcon { get; private set; }
-            public int Count { get; private set; }
-            public CharaMakeFeatureIcon(ImageFile image, int count) {
-                FacialFeatureIcon = image;
-                Count = count;
+public sealed partial class CharaMakeType
+{
+    public IEnumerable<(int Face, int Option, IconReference Icon, int Index)> FacialFeatureIcons
+    {
+        get
+        {
+            foreach (var (face, row) in FacialFeatureOption.Index())
+            {
+                IconReference?[] entries = [row.Option1, row.Option2, row.Option3, row.Option4,
+                    row.Option5, row.Option6, row.Option7];
+                foreach (var (option, icon) in entries.Index())
+                    if (icon.HasValue) yield return (face, option, icon.Value, face * entries.Length + option);
             }
         }
     }
+
+    public IEnumerable<(int Face, int Option, IconReference Icon, int Index)> FacialFeatureIcon => FacialFeatureIcons;
 }

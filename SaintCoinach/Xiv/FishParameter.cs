@@ -1,29 +1,12 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class FishParameter : XivRow {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Text.XivString Text => AsString("Text");
-        public Item Item => As<Item>("Item");
-        public bool IsInLog => AsBoolean("IsInLog");
-        public bool TimeRestricted => AsBoolean("TimeRestricted");
-        public bool WeatherRestricted => AsBoolean("WeatherRestricted");
-
-        #endregion
-
-        #region Constructors
-
-        #region Constructor
-
-        public FishParameter(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override string ToString() {
-            return string.Format("{0}", Item);
-        }
-    }
+public sealed partial class FishParameter
+{
+    public Item? Fish => Item.Link is { Sheet.Name: "Item" } row ? new Item(row) : null;
+    public EventItem? EventFish => Item.Link is { Sheet.Name: "EventItem" } row ? new EventItem(row) : null;
 }

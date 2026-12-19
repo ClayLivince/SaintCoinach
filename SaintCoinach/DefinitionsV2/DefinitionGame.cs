@@ -13,7 +13,12 @@ using SaintCoinach.Schema.Model;
 
 namespace SaintCoinach.Definitions;
 
-public sealed record GameClient(string Path, params Language[] Languages);
+public sealed record GameClient(string Path, params Language[] Languages)
+{
+    /// <summary>Read only inferred, type-preserving fields when the exact EXH version is absent.</summary>
+    public bool AllowInferredColumns { get; init; }
+    public bool AllowPartialSheets { get; init; }
+}
 
 /// <summary>Independent language routes and release selections for each SqPack client.</summary>
 public sealed partial class DefinitionGame : IDisposable
@@ -21,6 +26,13 @@ public sealed partial class DefinitionGame : IDisposable
     private readonly Dictionary<Language, Source> routes = new();
     private readonly List<Source> sources = new();
     private readonly ConcurrentDictionary<(string, Language), Lazy<DefinedSheet>> sheets = new();
+    private readonly ConcurrentDictionary<Language, Lazy<Xiv.ItemRelations>> itemRelations = new();
+    internal Xiv.ItemRelations Relations(Language language)
+    {
+        EnsureOpen();
+        return itemRelations.GetOrAdd(language, lang => new(() => new(Tables.In(lang)))).Value;
+    }
+
     private volatile bool disposed;
     internal readonly Dictionary<string, SheetDefinition> Definitions;
     private readonly Func<string, SheetLayout?> snapshot;
@@ -42,6 +54,10 @@ public sealed partial class DefinitionGame : IDisposable
             ? new ReleaseOptions(repo, Environment.GetEnvironmentVariable("SAINTCOINACH_DEFINITION_PIN"))
             : null;
 
+    /// <summary>Use the supplied directory or the embedded definitions without consulting process configuration.</summary>
+    public static DefinitionGame OpenLocal(string? definitions, Language defaultLanguage, params GameClient[] clients) =>
+        new(definitions, null, defaultLanguage, clients);
+
     public static DefinitionGame Open(ReleaseOptions options, Language defaultLanguage, params GameClient[] clients) =>
         new(null, options, defaultLanguage, clients);
 
@@ -58,7 +74,9 @@ public sealed partial class DefinitionGame : IDisposable
         else
         {
             DefinitionSource = Path.GetFullPath(definitions);
-            Definitions = DefinitionJson.ReadDirectory(DefinitionSource);
+            var warnings = new List<string>();
+            Definitions = DefinitionJson.ReadDirectory(DefinitionSource, clients.All(c => c.AllowPartialSheets) ? warnings.Add : null);
+            if (warnings.Count > 0) ReleaseWarnings = ReleaseWarnings.Concat(warnings).ToArray();
             snapshot = name => {
                 var path = Path.Combine(DefinitionSource, "layouts", name);
                 return System.IO.File.Exists(path) ? LayoutSnapshot.Read(path) : null;
@@ -75,15 +93,17 @@ public sealed partial class DefinitionGame : IDisposable
                     ?? throw new DirectoryNotFoundException($"No sqpack under {root}.");
                 var packs = new PackCollection(path);
                 Source source;
-                try { source = new Source(this, packs, path); }
+                try { source = new Source(this, packs, path,client.AllowInferredColumns); }
                 catch { packs.Dispose(); throw; }
                 sources.Add(source);
                 if (releases != null) source.SelectReleases(releases, selections);
-                var available = source.Excel.GetInstalledLanguages("Item").ToArray();
+                source.Excel.AllowPartialSheets = client.AllowPartialSheets;
+                var available = client.AllowPartialSheets ? source.Excel.DetectLanguages().ToArray()
+                    : source.Excel.GetInstalledLanguages("Item").ToArray();
                 if (available.Length == 0) throw new InvalidDataException($"No complete Item language in {root}.");
                 foreach (var language in client.Languages.Length == 0 ? available : client.Languages)
                 {
-                    if (language == Language.None || !available.Contains(language))
+                    if ((language == Language.None && !client.AllowPartialSheets) || !available.Contains(language))
                         throw new ArgumentException($"{root} does not provide {language}.");
                     if (!routes.TryAdd(language, source))
                         throw new ArgumentException($"Multiple clients for {language}. Specify the languages per client.");
@@ -110,9 +130,12 @@ public sealed partial class DefinitionGame : IDisposable
             throw new NotSupportedException($"No client registered for {language}.");
     }
 
+    public ExCollection GetExcel(Language language) => Route(language).Excel;
     public string ClientPath(Language language) => Route(language).Path;
 
     public string LayoutSignature(Language language) => Route(language).Signature;
+
+    public bool CanReadSheet(string name,Language language)=>Route(language).CanRead(name);
 
     public DefinitionCheck CheckSheet(string name, Language language) => Route(language).Inspect(name);
 
@@ -123,6 +146,10 @@ public sealed partial class DefinitionGame : IDisposable
         return source.Excel.AvailableSheets.Where(n => !n.Contains('/')).Union(source.Definitions.Keys)
             .Order(StringComparer.Ordinal).Select(source.Inspect).ToArray();
     }
+
+    /// <summary>Display hints only. Never bind converters or generated properties using an inferred column.</summary>
+    public IReadOnlyDictionary<int,string> PreviewNames(string name, Language language, Func<SheetLayout, SheetLayout, int[]> align) =>
+        Route(language).PreviewNames(name, align);
 
     public DefinedSheet GetSheet(string name, Language? language = null)
     {
@@ -136,11 +163,12 @@ public sealed partial class DefinitionGame : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        itemRelations.Clear();
         sheets.Clear();
         foreach (var source in sources) source.Excel.PackCollection.Dispose();
     }
 
-    internal sealed class Source(DefinitionGame game, PackCollection packs, string path)
+    internal sealed class Source(DefinitionGame game, PackCollection packs, string path,bool allowInference)
     {
         internal readonly DefinitionGame Game = game;
         internal readonly string Path = path;
@@ -149,6 +177,11 @@ public sealed partial class DefinitionGame : IDisposable
         private readonly ConcurrentDictionary<string, Lazy<Binding>> bindings = new();
 
         internal Dictionary<string, SheetDefinition> Definitions { get; private set; } = game.Definitions;
+        private string[]? genericTargets;
+        internal string[] GenericTargets => System.Threading.LazyInitializer.EnsureInitialized(ref genericTargets,
+            () => Definitions.Values.Where(d => d.Versions.Any(v => v.IsGenericReferenceTarget))
+                .Select(d => d.Sheet).Order(StringComparer.Ordinal).ToArray());
+
         private Dictionary<string, ReleasedSheet> selected = new();
         private Dictionary<string, SheetLayout>? headers;
         private string? signature;
@@ -169,6 +202,46 @@ public sealed partial class DefinitionGame : IDisposable
 
         internal DefinitionCheck Inspect(string name) =>
             checks.GetOrAdd(name, static (n, s) => new Lazy<DefinitionCheck>(() => s.Check(n)), this).Value;
+
+        internal IReadOnlyDictionary<int,string> PreviewNames(string name, Func<SheetLayout, SheetLayout, int[]> align)
+        {
+            var best=Infer(name,align);
+            return best?.Fields.Values.ToDictionary(f=>f.Column,f=>f.Name!) ?? new Dictionary<int,string>();
+        }
+
+        private Binding? Infer(string name,Func<SheetLayout,SheetLayout,int[]> align)
+        {
+            Binding? best=null;
+            if (!Definitions.TryGetValue(name, out var definition)) return null;
+            var target = ReadLayout(name);
+            if (definition.FindVersion(target.Fingerprint) != null) return null;
+            foreach (var version in definition.Versions.AsEnumerable().Reverse())
+            foreach (var id in version.Fingerprints)
+            {
+                var old = Game.snapshot($"{LayoutSnapshot.SheetFileStem(name)}.{id}.json");
+                if (old == null || old.Fingerprint != id || old.Name != name || old.IsSubrow != target.IsSubrow) continue;
+                var mapping = align(old, target).ToArray();
+                var used=new HashSet<int>();
+                for(int i=0;i<mapping.Length;i++)
+                {
+                    int to=mapping[i];
+                    if(i>=old.Columns.Count || (uint)to>=target.Columns.Count ||
+                        old.Columns[i].Type!=target.Columns[to].Type || !used.Add(to))mapping[i]=-1;
+                }
+                var candidate=new Binding(name,version,mapping);
+                if(candidate.Fields.Count>(best?.Fields.Count??0))best=candidate;
+            }
+            return best;
+        }
+
+        internal bool CanRead(string name)
+        {
+            var check=Inspect(name);
+            if(check.Compatible)return true;
+            if(!allowInference || check.Status!=LayoutStatus.MissingVersion || pinned)return false;
+            try { return Bind(name).Fields.Count>0; }
+            catch(InvalidDataException){return false;}
+        }
 
         private SheetLayout ReadLayout(string name)
         {
@@ -192,10 +265,15 @@ public sealed partial class DefinitionGame : IDisposable
             return DefinitionCheck.Evaluate(layout, definition, LayoutComparison.Check(layout, definition, Game.snapshot));
         }
 
+        private Binding? Fallback(string name,DefinitionCheck check) =>
+            allowInference && !pinned && check.Status==LayoutStatus.MissingVersion
+            ? Infer(name,(a,b)=>Schema.Migration.ColumnAligner.Align(a,b).NewOf) : null;
+
         internal Binding Bind(string name) => bindings.GetOrAdd(name, static (n, source) =>
             new Lazy<Binding>(() =>
             {
                 var check = source.Inspect(n);
+                if(source.Fallback(n,check) is {} partial)return partial;
                 if (!check.Compatible)
                     throw new InvalidDataException($"{source.Path}/{n}: {check.Status}. {check.Difference?.Summary ?? check.Issues.FirstOrDefault()?.Message}");
                 var version = source.Definitions[n].FindVersion(check.Fingerprint!.Value)!;

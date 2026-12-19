@@ -4,6 +4,10 @@
     <SheetBundle>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/SaintCoinach.Sheets.zip</SheetBundle>
   </PropertyGroup>
   <ItemGroup>
+    <SheetGeneratorSource Include="../SaintCoinach.Generator/Program.cs;../SaintCoinach.Generator/SaintCoinach.Generator.csproj;$(SchemaRoot)/src/SaintCoinach.Definitions/**/*.cs;$(SchemaRoot)/src/SaintCoinach.Definitions/*.csproj;$(SchemaRoot)/src/SaintCoinach.Schema/Model/*.cs;$(SchemaRoot)/src/SaintCoinach.Schema/Formats/V2/DefinitionJson.cs;$(SchemaRoot)/src/SaintCoinach.Schema/Layout/*.cs;$(SchemaRoot)/src/SaintCoinach.Schema/GameData/ExcelHeader.cs;$(SchemaRoot)/src/SaintCoinach.Schema/GameData/Crc32.cs"
+                          Exclude="$(SchemaRoot)/src/SaintCoinach.Definitions/obj/**;$(SchemaRoot)/src/SaintCoinach.Definitions/bin/**" />
+    <UpToDateCheckInput Include="@(SheetGeneratorSource);$(DefinitionRoot)/*.json;$(DefinitionRoot)/layouts/*.json;$(MSBuildThisFileDirectory)GenerateSheets.targets" />
+    <UpToDateCheckOutput Include="$(SheetSource);$(SheetBundle)" />
     <Content Include="$(DefinitionRoot)/config/*.json" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Compile Include="$(SheetSource)" Link="Xiv/Generated/SaintCoinach.Sheets.g.cs" AutoGen="true" />
     <EmbeddedResource Include="$(SheetBundle)" LogicalName="SaintCoinach.Sheets.zip" />
@@ -17,11 +21,17 @@
       <DefinitionFiles Include="$(DefinitionRoot)/*.json;$(DefinitionRoot)/layouts/*.json" />
       <FileWrites Include="$(SheetSource);$(SheetInputs);$(SheetBundle)" />
     </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
     <WriteLinesToFile File="$(SheetInputs)" Lines="@(DefinitionFiles)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
   <Target Name="GenerateSheets" BeforeTargets="PrepareResourceNames;CoreCompile" DependsOnTargets="PrepareSheetGeneration"
-          Inputs="$(SheetInputs);@(DefinitionFiles);$(SheetGenerator);$(MSBuildThisFileDirectory)GenerateSheets.targets;$(MSBuildProjectDirectory)/../SaintCoinach.Generator/bin/$(Configuration)/net10.0/SaintCoinach.Definitions.dll"
+          Inputs="@(SheetGeneratorSource);$(SheetInputs);@(DefinitionFiles);$(SheetGenerator);$(MSBuildThisFileDirectory)GenerateSheets.targets;$(MSBuildProjectDirectory)/../SaintCoinach.Generator/bin/$(Configuration)/net10.0/SaintCoinach.Definitions.dll"
           Outputs="$(SheetSource);$(SheetBundle)">
+    <!-- VS design-time builds skip building project references. Build the generator only on a stale output. -->
+    <MSBuild Condition="'$(DesignTimeBuild)' == 'true'"
+             Projects="../SaintCoinach.Generator/SaintCoinach.Generator.csproj" Targets="Build"
+             RemoveProperties="DesignTimeBuild;BuildingInsideVisualStudio;SkipCompilerExecution;ProvideCommandLineArgs;BuildProjectReferences;TargetFramework;RuntimeIdentifier;SelfContained;SolutionDir"
+             Properties="Configuration=$(Configuration);BuildProjectReferences=true;UseSharedCompilation=false" />
     <Exec Command="dotnet &quot;$(SheetGenerator)&quot; &quot;$(DefinitionRoot)&quot; &quot;$(SheetSource)&quot; &quot;$(SheetBundle)&quot;" />
   </Target>
 </Project>

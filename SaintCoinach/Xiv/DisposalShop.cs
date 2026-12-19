@@ -1,124 +1,23 @@
-﻿using SaintCoinach.Ex.Relational;
-using System;
+#nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class DisposalShop : XivRow, IShop, IItemSource {
+namespace SaintCoinach.Xiv;
 
-        #region Fields
+public sealed partial class DisposalShop : IShop
+{
+    private SheetCatalog ShopTables => Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+    public IEnumerable<ENpcBase> Vendors => ShopTables.ShopNpcs(RowId);
+    public IEnumerable<DisposalShopItem> Offers =>
+        ShopTables.DisposalShopItem.GetOrEmpty(RowId).Where(o => o.ItemReceived != null);
+    public IEnumerable<ShopExchange> Exchanges => Offers.Select(o =>
+        new ShopExchange(this, o, [new(o.ItemReceived, o.QuantityReceived, o.ReceivedHQ)], [o.Cost]));
+    public IEnumerable<Item> Items => Exchanges.SelectMany(e => e.Rewards)
+        .Select(r => r.Item).OfType<Item>().DistinctBy(i => i.RowId);
+    LocalizedText? IShop.Name => ShopName;
+    public IEnumerable<Level> Locations => Vendors.SelectMany(n => n.Locations).DistinctBy(l => l.RowId);
 
-        /// <summary>
-        ///     The <see cref="ENpcs" /> offering the current shop.
-        /// </summary>
-        private ENpc[] _ENpcs;
-
-        /// <summary>
-        ///     <see cref="DisposalShopItem" />s of the current shop.
-        /// </summary>
-        private DisposalShopItem[] _ShopItems;
-
-        #endregion
-
-
-
-        #region Properties
-
-        /// <summary>
-        ///     Gets the <see cref="DisposalShopItem" />s of the current shop.
-        /// </summary>
-        /// <value>The <see cref="DisposalShopItem" />s of the current shop.</value>
-        public IEnumerable<DisposalShopItem> Items { get { return _ShopItems ?? (_ShopItems = BuildShopItems()); } }
-
-        #endregion
-
-        #region Constructors
-
-        /// <summary>
-        ///     Initializes a new instance of the <see cref="SpecialShop" /> class.
-        /// </summary>
-        /// <param name="sheet"><see cref="IXivSheet" /> containing this object.</param>
-        /// <param name="sourceRow"><see cref="IRelationalRow" /> to read data from.</param>
-        public DisposalShop(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        /// <summary>
-        ///     Gets the name of the current shop.
-        /// </summary>
-        /// <value>The name of the current shop.</value>
-        public Text.XivString Name { get { return AsString("ShopName"); } }
-
-        /// <summary>
-        ///     Gets the <see cref="ENpc" />s offering the current shop.
-        /// </summary>
-        /// <value>The <see cref="ENpc" />s offering the current shop.</value>
-        public IEnumerable<ENpc> ENpcs { get { return _ENpcs ?? (_ENpcs = BuildENpcs()); } }
-
-        #region IShop Members
-
-        /// <summary>
-        ///     Gets the listings of the current shop.
-        /// </summary>
-        /// <value>The listings of the current shop.</value>
-        IEnumerable<IShopListing> IShop.ShopListings { get { return Items; } }
-
-        #endregion
-
-        /// <summary>
-        ///     Returns a string representation of the current shop.
-        /// </summary>
-        /// <returns>The value of <see cref="Name" />.</returns>
-        public override string ToString() {
-            return Name;
-        }
-
-        #region Build
-
-        /// <summary>
-        ///     Build an array of the <see cref="ENpc" />s offering the current shop.
-        /// </summary>
-        /// <returns>An array of the <see cref="ENpc" />s offering the current shop.</returns>
-        private ENpc[] BuildENpcs() {
-            return Sheet.Collection.ENpcs.FindWithData(Key).ToArray();
-        }
-
-        /// <summary>
-        ///     Build an array of the <see cref="DisposalShopItem" />s of the current shop.
-        /// </summary>
-        /// <returns>An array of the <see cref="DisposalShopItem" />s of the current shop.</returns>
-        private DisposalShopItem[] BuildShopItems() {
-            return Sheet.Collection.GetSheet2<DisposalShopItem>()
-                .Cast<DisposalShopItem>()
-                .Where(r => r.ParentKey == this.Key)
-                .ToArray();
-        }
-
-        #endregion
-
-
-        #region IItemSource Members
-
-        private Item[] _ItemSourceItems;
-
-        /// <summary>
-        /// Gets the <see cref="Item"/>s that can be obtained from the current object.
-        /// </summary>
-        /// <value>The <see cref="Item"/>s that can be obtained from the current object.</value>
-        IEnumerable<Item> IItemSource.Items {
-            get { return _ItemSourceItems ?? (_ItemSourceItems = Items.Select(i => i.Item).ToArray()); }
-        }
-
-        #endregion
-
-        #region IShop Members
-
-        string IShop.Name {
-            get { return Name; }
-        }
-
-        #endregion
-    }
+    public IEnumerable<ENpcBase> ENpcs => Vendors;
+    public IEnumerable<ShopExchange> ShopListings => Exchanges;
 }

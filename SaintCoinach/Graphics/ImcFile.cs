@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,11 +22,15 @@ namespace SaintCoinach.Graphics {
             this.SourceFile = sourceFile;
 
             var buffer = SourceFile.GetData();
+            if (buffer.Length < 4) throw new System.IO.InvalidDataException("Truncated IMC header");
             this.Count = BitConverter.ToInt16(buffer, 0);
             this.PartsMask  = BitConverter.ToInt16(buffer, 2);
 
+            int slots = System.Numerics.BitOperations.PopCount((uint)(ushort)PartsMask);
+            if (Count < 0 || 6 * slots * (Count + 1) > buffer.Length - 4)
+                throw new System.IO.InvalidDataException("Invalid IMC variant count");
             var offset = 4;
-            for (byte bit = 0; bit < 8; ++bit) {
+            for (byte bit = 0; bit < 16; ++bit) {
                 var match = 1 << bit;
                 if ((PartsMask & match) == match)
                     _Parts.Add(bit, new ImcPart(buffer, bit, ref offset));

@@ -6,7 +6,11 @@ namespace SaintCoinach {
     /// <summary>
     ///     Helper structure to denote ranges.
     /// </summary>
-    public struct Range {
+    public readonly struct Range : IEquatable<Range> {
+        public bool Equals(Range other) => Start == other.Start && Length == other.Length;
+        public override bool Equals(object obj) => obj is Range other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Start, Length);
+
         #region Static
 
         /// <summary>

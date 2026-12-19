@@ -1,4 +1,4 @@
-﻿using SaintCoinach.Imaging;
+using SaintCoinach.Imaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,7 +53,9 @@ namespace SaintCoinach.Graphics.Exports {
             var errors = new List<string>();
 
             foreach (var param in material.TextureParameters) {
+                if ((uint)param.TextureIndex >= material.TexturesFiles.Length) continue;
                 var tex = material.TexturesFiles[param.TextureIndex];
+                if (tex == null) continue;
 
                 switch (param.ParameterId) {
                     case 0x0C5EC1F1:

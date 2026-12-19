@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -30,26 +30,23 @@ namespace SaintCoinach.Graphics {
         #endregion
 
         #region Build
+        public static int ReadHavokOffset(byte[] buffer) {
+            if (buffer.Length < 12 || !buffer.AsSpan().StartsWith("blks"u8))
+                throw new System.IO.InvalidDataException("Invalid SKLB header.");
+            bool modern = BitConverter.ToUInt16(buffer, 6) == 0x3133;
+            if (modern && buffer.Length < 16)
+                throw new System.IO.InvalidDataException("Truncated SKLB header.");
+            int start = modern ? BitConverter.ToInt32(buffer, 12) : BitConverter.ToUInt16(buffer, 10);
+            if (start < (modern ? 16 : 12) || start > buffer.Length)
+                throw new System.IO.InvalidDataException("Invalid SKLB payload offset.");
+            return start;
+        }
+
         private void Build() {
             var buffer = File.GetData();
-
+            int havokOffset = ReadHavokOffset(buffer);
             var offset = 0;
             Header = buffer.ToStructure<HeaderData>(ref offset);
-            if (Header.Magic != 0x736B6C62)
-                throw new System.IO.InvalidDataException();
-
-
-            int havokOffset;
-            switch (Header.Format) {
-                case 0x31323030:    // 0021
-                    havokOffset = BitConverter.ToInt16(buffer, 0x0A);
-                    break;
-                case 0x31333030:    // 0031
-                    havokOffset = BitConverter.ToInt16(buffer, 0x0C);
-                    break;
-                default:
-                    throw new NotSupportedException();
-            }
             HavokData = new byte[buffer.Length - havokOffset];
             Array.Copy(buffer, havokOffset, HavokData, 0, HavokData.Length);
         }

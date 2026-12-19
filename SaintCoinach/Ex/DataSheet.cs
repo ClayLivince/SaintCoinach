@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -16,7 +16,10 @@ namespace SaintCoinach.Ex {
             _pages.GetOrAdd(range, static (r, owner) =>
                 new Lazy<ISheet<T>>(() => owner.CreatePartialSheet(r, owner.GetPartialFile(r))), this).Value;
 
-        private IEnumerable<ISheet<T>> Pages => Header.DataFileRanges.Select(LoadPage);
+        private readonly HashSet<int> missingPages;
+        private bool HasPage(Range page) => missingPages == null || !missingPages.Contains(page.Start);
+
+        private IEnumerable<ISheet<T>> Pages => Header.DataFileRanges.Where(HasPage).Select(LoadPage);
 
         #endregion
 
@@ -26,6 +29,10 @@ namespace SaintCoinach.Ex {
             Collection = collection;
             Header = header;
             Language = language;
+            if (collection.AllowPartialSheets)
+                foreach (var page in header.DataFileRanges)
+                    if (!collection.PackCollection.FileExists(header.PagePath(page, language)))
+                        (missingPages ??= new()).Add(page.Start);
         }
 
         #endregion
@@ -74,16 +81,14 @@ namespace SaintCoinach.Ex {
         #region Helpers
 
         protected File GetPartialFile(Range range) {
-            const string PartialFileNameFormat = "exd/{0}_{1}{2}.exd";
-
-            var partialFileName = string.Format(PartialFileNameFormat, Header.Name, range.Start, Language.GetSuffix());
+            var partialFileName = Header.PagePath(range, Language);
             var file = Collection.PackCollection.GetFile(partialFileName);
 
             return file;
         }
 
         protected ISheet<T> GetPartialSheet(int row) {
-            if (!Header.TryFindPage(row, out var page))
+            if (!Header.TryFindPage(row, out var page) || !HasPage(page))
                 throw new KeyNotFoundException($"{Name}: no page covers row {row}.");
             return LoadPage(page);
         }
@@ -101,7 +106,7 @@ namespace SaintCoinach.Ex {
         public string Name { get { return Header.Name + Language.GetSuffix(); } }
 
         public bool ContainsRow(int row) {
-            return Header.TryFindPage(row, out var page) && LoadPage(page).ContainsRow(row);
+            return Header.TryFindPage(row, out var page) && HasPage(page) && LoadPage(page).ContainsRow(row);
         }
 
         IRow ISheet.this[int row] { get { return this[row]; } }

@@ -74,10 +74,10 @@ static void Generate(string[] args)
                 public SheetCatalog In(Language language) => new(game, language);
         """);
     foreach (var name in sheets.Keys)
-        code.AppendLine($"        public {SheetType(name)} @{Id(name)} => new(game.GetSheet({Literal(name)}, language), static v => new {Id(name)}Row(v));");
+        code.AppendLine($"        public {SheetType(name)} @{Id(name)} => game.{(sheets[name].Layout.IsSubrow ? "GetSubrowSheet" : "GetSheet")}<{Id(name)}>(language);");
     code.AppendLine("    }");
     foreach (var (name, (version, layout)) in sheets)
-        EmitRecord(Id(name)+"Row", version, layout, null, version.Groups, []);
+        EmitRecord(Id(name), version, layout, null, version.Groups, []);
     code.AppendLine("}");
     File.WriteAllText(args[1], code.ToString(), new UTF8Encoding(false));
     using (var stream = File.Create(args[2]))
@@ -126,7 +126,7 @@ static void Generate(string[] args)
     Console.WriteLine($"Generated {sheets.Count} typed sheets.");
 
     string SheetType(string name) =>
-        $"{(sheets[name].Layout.IsSubrow ? "TypedSubrowSheet" : "TypedSheet")}<{Id(name)}Row>";
+        $"{(sheets[name].Layout.IsSubrow ? "TypedSubrowSheet" : "TypedSheet")}<{Id(name)}>";
 
     static string Literal(string s) => JsonSerializer.Serialize(s);
     static string Id(string s)
@@ -149,8 +149,14 @@ static void Generate(string[] args)
             while (!used.Add(id)) id += "_";
             return "@" + id;
         }
-        code.AppendLine($"    public sealed partial class {type} : TypedRecord");
+        string contract = layout.IsSubrow ? $"ISubrow<{type}>" : $"ISheetRow<{type}>";
+        code.AppendLine($"    public sealed partial class {type} : TypedRecord{(path == null ? ", " + contract : "")}");
         code.AppendLine("    {");
+        if (path == null)
+        {
+            code.AppendLine($"        static string {contract}.SheetName => {Literal(layout.Name)};");
+            code.AppendLine($"        static {type} {contract}.Create(DefinedValue source) => new(source);");
+        }
         code.AppendLine($"        internal {type}(DefinedValue source) : base(source) {{ }}");
         code.AppendLine($"        public {type} In(Language language) => new(Source.In(language));");
         foreach (var group in groups)
@@ -167,6 +173,20 @@ static void Generate(string[] args)
             var depth = field.Repeat.Count(r => r.Var == null || !bound.Contains(r.Var));
             string expr = $"Source[{Literal(field.Name)}]";
             var (result, access) = Scalar(field, layout.Columns[field.Column].Type, depth == 0 ? expr : "v"+depth);
+            if (depth == 0 && field.Converter.Kind == ConverterKind.None)
+            {
+                var reader = result switch
+                {
+                    "bool" => "ReadBoolean", "sbyte" => "ReadSByte", "byte" => "ReadByte",
+                    "short" => "ReadInt16", "ushort" => "ReadUInt16", "int" => "ReadInt32",
+                    "uint" => "ReadUInt32", "long" => "ReadInt64", "ulong" => "ReadUInt64",
+                    "float" => "ReadSingle", _ => null
+                };
+                if (result == "LocalizedText")
+                    access = $"new LocalizedText(Source, {Literal(field.Name)})";
+                else if (reader != null)
+                    access = $"Source.ReadField({Literal(field.Name)}, PhysicalRowExtensions.{reader})";
+            }
             for (int n = depth; n > 0; n--)
             {
                 result = $"FieldArray<{result}>";
@@ -190,7 +210,7 @@ static void Generate(string[] args)
         if (c.Kind == ConverterKind.Link && c.Targets.Count == 1 &&
             sheets.TryGetValue(c.Targets[0], out var target) && !target.Layout.IsSubrow)
         {
-            string linked = Id(c.Targets[0]) + "Row";
+            string linked = Id(c.Targets[0]);
             return (linked + "?", $"{node}.Link is {{ }} link && link.Sheet.Name == {Literal(c.Targets[0])} ? new {linked}(link) : null");
         }
         if (c.Kind is ConverterKind.Conditional or ConverterKind.Generic or ConverterKind.Link or ConverterKind.Tomestone)

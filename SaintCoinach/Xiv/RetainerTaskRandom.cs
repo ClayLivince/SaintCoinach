@@ -1,23 +1,10 @@
-﻿using System;
+#nullable enable
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Xiv {
-    public class RetainerTaskRandom : RetainerTaskBase {
-        #region Properties
-        
-        public Text.XivString Name { get { return AsString("Name"); } }
-        public int Requirement { get { return AsInt32("Requirement"); } }
-        public override IEnumerable<Item> Items { get { yield break; } }
+namespace SaintCoinach.Xiv;
 
-        #endregion
-
-        #region Constructors
-
-        public RetainerTaskRandom(IXivSheet sheet, SaintCoinach.Ex.Relational.IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-    }
+public sealed partial class RetainerTaskRandom : IItemSource
+{
+    // Random ventures have no deterministic reward in the client table.
+    public IEnumerable<Item> Items => [];
 }

@@ -1,6 +1,7 @@
 using SaintCoinach.Definitions;
 using SaintCoinach.Ex;
 using SaintCoinach.Xiv;
+using Action = SaintCoinach.Xiv.Action;
 
 internal static class CombatChecks
 {
@@ -30,7 +31,7 @@ internal static class CombatChecks
         Check(owner.ClassJob.Actions.Any(a => a.RowId == owner.RowId), "job index");
         var statuses = t.Status.ToArray();
         Check(statuses.Any(s => s.Kind == "buff") && statuses.Any(s => s.Kind == "debuff" && s.CanDispel), "status types");
-        int Verify(Func<ActionRow, StatusRow> link, Func<StatusRow, IEnumerable<ActionRow>> reverse)
+        int Verify(Func<Action, Status> link, Func<Status, IEnumerable<Action>> reverse)
         {
             var expected = actions.Select(a => (a.RowId, link(a)?.RowId)).Where(p => p.Item2.HasValue).ToHashSet();
             var actual = statuses.SelectMany(s => reverse(s).Select(a => (a.RowId, (int?)s.RowId))).ToArray();

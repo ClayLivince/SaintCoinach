@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -50,7 +50,7 @@ namespace SaintCoinach.Graphics {
             var header = Header;
             var format = VertexFormat;
 
-            var offsets = new int[header.VertexBufferCount];
+            var offsets = new int[header.VertexBufferCount & 3]; // The upper bits are stream flags.
             for (var oi = 0; oi < offsets.Length; ++oi)
                 offsets[oi] = header.VertexOffsets[oi];
 

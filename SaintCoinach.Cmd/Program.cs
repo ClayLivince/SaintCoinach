@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using Tharga.Console;
 using Tharga.Console.Commands;
@@ -12,10 +11,12 @@ namespace SaintCoinach.Cmd {
                 Environment.ExitCode = V2Command.Run(args[1..]);
                 return;
             }
+            if (args.Length > 0 && args[0] is "read" or "csv" or "check" or "shop" or "--help" or "-h") {
+                Environment.ExitCode = V2Command.Run(args);
+                return;
+            }
             var dataPath = Properties.Settings.Default.DataPath;
             var version = "global";
-            var lang = Ex.Language.English;
-
 
             if (args.Length > 1) {
                 dataPath = args[0];
@@ -23,53 +24,40 @@ namespace SaintCoinach.Cmd {
                 args = args.Skip(2).ToArray();
             }
 
-            if (version == "global")
-            {
-                version = "";
-                lang = Ex.Language.English;
-            } else if (version == "cn")
-            {
-                lang = Ex.Language.ChineseSimplified;
-            }
-                
+            var lang = version switch {
+                "cn" => Ex.Language.ChineseSimplified,
+                "tc" => Ex.Language.TraditionalChinese,
+                "ko" or "kr" => Ex.Language.Korean,
+                _ => Ex.Language.English
+            };
 
             if (string.IsNullOrWhiteSpace(dataPath))
                 dataPath = SearchForDataPaths().FirstOrDefault(p => System.IO.Directory.Exists(p));
             if (string.IsNullOrWhiteSpace(dataPath) || !System.IO.Directory.Exists(dataPath)) {
                 Console.WriteLine($"Need data! The path '{dataPath}' doesn't exist.");
-                Console.WriteLine("Press any key to exit...");
-                Console.ReadKey();
+                Environment.ExitCode = 2;
                 return;
             }
 
-            using var packs = new IO.PackCollection(System.IO.Path.Combine(dataPath, "game", "sqpack"));
-            var available = new Ex.ExCollection(packs).GetInstalledLanguages("Item");
-            if (!available.Contains(lang)) lang = available.First();
-            version = lang switch {
-                Ex.Language.ChineseSimplified => "cn",
-                Ex.Language.TraditionalChinese => "tc",
-                Ex.Language.Korean => "ko",
-                _ => ""
-            };
-            V2Command.PrintCompatibility(dataPath, lang);
-            var realm = new ARealmReversed(dataPath, $"SaintCoinach.{version}.History.zip", lang, version);
-            realm.Packs.GetPack(new IO.PackIdentifier("exd", IO.PackIdentifier.DefaultExpansion, 0)).KeepInMemory = true;
-            Console.WriteLine($"Game {realm.GameVersion}, {lang}, legacy commands using definitions {realm.DefinitionVersion}.");
+            using var game = new Definitions.DefinitionGame(Ex.Language.None, new Definitions.GameClient(dataPath));
+            if (!game.Languages.Contains(lang)) lang = game.DefaultLanguage;
+            var context = new CommandContext(game, lang);
+            Console.WriteLine($"Game {context.GameVersion}, {lang}, definitions {game.DefinitionSource}.");
 
             var cns = new Tharga.Console.Consoles.ClientConsole();
             var cmd = new RootCommand(cns);
 
-            Setup(cmd, realm);
+            Setup(cmd, context);
 
             (new CommandEngine(cmd)).Start(args);
         }
 
-        static void Setup(RootCommand rootCmd, ARealmReversed realm) {
+        static void Setup(RootCommand rootCmd, CommandContext context) {
             var assembly = typeof(Program).Assembly;
             foreach (var t in assembly.GetTypes().Where(t => typeof(AsyncActionCommandBase).IsAssignableFrom(t)))
             {
-                var cons = t.GetConstructor(new[] { typeof(ARealmReversed) });
-                rootCmd.RegisterCommand((AsyncActionCommandBase)cons.Invoke(new[] { realm }));
+                var cons = t.GetConstructor(new[] { typeof(CommandContext) });
+                rootCmd.RegisterCommand((AsyncActionCommandBase)cons.Invoke(new[] { context }));
             }
         }
 

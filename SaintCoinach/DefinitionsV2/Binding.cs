@@ -10,19 +10,30 @@ namespace SaintCoinach.Definitions;
 internal sealed class Binding
 {
     internal readonly Dictionary<string, FlatField> Fields = new(StringComparer.Ordinal);
-    internal readonly Dictionary<string, int[]> Arrays = new(StringComparer.Ordinal);
+    internal readonly Dictionary<string, string[]> Arrays = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Parent, string Field), string> children = new();
+    internal string Child(string parent, string field) =>
+        parent.Length == 0 ? field : children.TryGetValue((parent, field), out var path) ? path : parent + "." + field;
+
     private readonly HashSet<string> objects = new(StringComparer.Ordinal) { "" };
     private readonly Dictionary<string, FlatField> aliases = new(StringComparer.Ordinal);
     internal readonly Dictionary<int, int> Switches = new();
     internal string? DefaultColumn { get; }
 
-    internal Binding(string name, SheetVersion version)
+    internal bool Inferred { get; }
+    internal bool GenericTarget { get; }
+    internal Binding(string name, SheetVersion version, int[]? mapping=null)
     {
-        DefaultColumn = version.DefaultColumn;
+        Inferred=mapping!=null;
+        GenericTarget=version.IsGenericReferenceTarget;
+        var original=new Dictionary<int,FlatField>();
         var byColumn = DefinitionResolver.ToFlat(name, version, "v2");
         var arrays = new Dictionary<string, SortedSet<int>>(StringComparer.Ordinal);
-        foreach (var field in byColumn.Fields.Values)
+        foreach (var source in byColumn.Fields.Values)
         {
+            if(mapping!=null && ((uint)source.Column>=mapping.Length || mapping[source.Column]<0))continue;
+            var field=mapping==null?source:source with {Column=mapping[source.Column]};
+            original[source.Column]=field;
             var path = field.Name!;
             if (!Fields.TryAdd(path, field))
                 throw new InvalidDataException($"{name}: ambiguous field {path}.");
@@ -38,22 +49,30 @@ internal sealed class Binding
                 i = end;
             }
         }
-        foreach (var pair in arrays) Arrays.Add(pair.Key, pair.Value.ToArray());
+        if(version.DefaultColumn is {} defaultName && Contains(defaultName))DefaultColumn=defaultName;
+        // Share canonical paths across rows. Sparse logical indices need not start at zero.
+        foreach (var (prefix, indices) in arrays)
+            Arrays.Add(prefix, indices.Select(i => $"{prefix}[{i}]").ToArray());
+        foreach (var path in Fields.Keys.Concat(objects).Concat(Arrays.Keys))
+        {
+            int dot = path.LastIndexOf('.');
+            if (dot >= 0) children.TryAdd((path[..dot], path[(dot + 1)..]), path);
+        }
 
         var sources = version.AliasSources.Select(a => DefinitionResolver.AliasFlat(name, version, a)).ToArray();
         foreach (var alias in sources)
             foreach (var entry in alias.Fields.Values)
-                if (entry.Name != null && byColumn[entry.Column] is { } field)
+                if (entry.Name != null && original.TryGetValue(entry.Column,out var field))
                     aliases.TryAdd(entry.Name, field);
 
-        foreach (var field in Fields.Values)
+        foreach (var (oldIndex,field) in original)
         {
             if (field.Converter.SwitchColumn is not { } selector) continue;
             var target = Fields.GetValueOrDefault(selector) ?? Sibling(field.Name, selector);
             foreach (var alias in sources)
             {
                 if (target != null) break;
-                target = Sibling(alias[field.Column]?.Name, selector) ?? aliases.GetValueOrDefault(selector);
+                target = Sibling(alias[oldIndex]?.Name, selector) ?? aliases.GetValueOrDefault(selector);
             }
             if (target != null) Switches[field.Column] = target.Column;
         }

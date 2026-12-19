@@ -10,11 +10,11 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class RawCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public RawCommand(ARealmReversed realm)
+        public RawCommand(CommandContext context)
             : base("raw", "Save raw contents of a file.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
@@ -22,8 +22,8 @@ namespace SaintCoinach.Cmd.Commands {
                 return;
             
             try {
-                if (_Realm.Packs.TryGetFile(paramList[0].Trim(), out var file)) {
-                    var target = new FileInfo(Path.Combine(_Realm.GameVersion, file.Path));
+                if (_context.Packs.TryGetFile(paramList[0].Trim(), out var file)) {
+                    var target = new FileInfo(Path.Combine(_context.GameVersion, file.Path));
                     if (!target.Directory.Exists)
                         target.Directory.Create();
 

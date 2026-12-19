@@ -1,24 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+#nullable enable
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class AirshipExplorationPoint  : XivRow {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Text.XivString Name { get { return AsString("Name"); } }
-        public Text.XivString ShortName { get { return AsString("Name{Short}"); } }
-
-        public int ExpReward { get { return AsInt32("ExpReward"); } }
-
-        #endregion
-
-        #region Constructors
-
-        public AirshipExplorationPoint(IXivSheet sheet, SaintCoinach.Ex.Relational.IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-    }
+public sealed partial class AirshipExplorationPoint
+{
+    public LocalizedText ShortName => NameShort;
 }

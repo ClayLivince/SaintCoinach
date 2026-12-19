@@ -1,11 +1,13 @@
-﻿using SaintCoinach.Ex.Relational;
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class GCScripShopCategory : XivRow {
-        public GrandCompany GrandCompany => As<GrandCompany>();
-        public int Tier => AsInt32("Tier");
-        public int SubCategory => AsInt32("SubCategory");
+namespace SaintCoinach.Xiv;
 
-        public GCScripShopCategory(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-    }
+public sealed partial class GCScripShopCategory
+{
+    public IEnumerable<GCScripShopItem> Offers =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GCScripShopItem.GetOrEmpty(RowId)
+            .Where(o => o.Item != null).OrderBy(o => o.SortKey);
 }

@@ -3,9 +3,15 @@ using System.Buffers.Binary;
 using Ex = SaintCoinach.Ex;
 using SaintCoinach.Ex;
 using SaintCoinach.Xiv;
-using SaintCoinach.Ex.Relational;
-using SaintCoinach.Ex.Relational.ValueConverters;
 Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+if (args is ["--assets", var sqpackRoot]) {
+    AssetChecks.Run(sqpackRoot);
+    return;
+}
+if (args is ["--bench", var root]) {
+    AccessBenchmarks.Run(root);
+    return;
+}
 if (args.FirstOrDefault() == "--xiv") {
     foreach (var path in args.Skip(1)) XivChecks.Run(path);
     return;
@@ -150,7 +156,7 @@ static void CheckTyped() {
           row.ReadUInt32(6) == 4000000000 && row.ReadSingle(7) == -1.25f &&
           row.ReadInt64(8) == long.MinValue && row.ReadUInt64(9) == bits && row.ReadBoolean(10), "typed values");
     var raw = row.GetRaw(9);
-    Check(raw is ulong u && u == bits && (ulong)((Quad)new QuadConverter().Convert(row, raw)).ToInt64() == bits, "Quad bits");
+    Check(raw is ulong u && u == bits && (ulong)Quad.FromValue(raw).ToInt64() == bits, "Quad bits");
     try { row.ReadInt64(9); throw new Exception("wrong type"); } catch (InvalidCastException) { }
     b[40] = 65; b[41] = 66;
     Check(row.ReadStringBytes(11).SequenceEqual("AB"u8), "string slice");
@@ -253,8 +259,8 @@ static void Benchmark(Pack pack) {
 static void CheckClients(string cnPath, string krPath) {
     using var a = new PackCollection(cnPath);
     using var b = new PackCollection(krPath);
-    var cn = new RelationalExCollection(a) { ActiveLanguage = Language.ChineseSimplified };
-    var kr = new RelationalExCollection(b) { ActiveLanguage = Language.Korean };
+    var cn = new ExCollection(a) { ActiveLanguage = Language.ChineseSimplified };
+    var kr = new ExCollection(b) { ActiveLanguage = Language.Korean };
     var bilingual = new BilingualSheet(cn);
     cn.ActiveLanguage = Language.English;
     var en = bilingual.GetLocalisedSheet(Language.English);
@@ -293,18 +299,11 @@ static void CheckClients(string cnPath, string krPath) {
         catch (NotSupportedException) { }
     }
     cn.ActiveLanguage = Language.ChineseSimplified;
-    var converter = new TomestoneOrItemReferenceConverter();
     foreach (var client in new[] {cn, kr, cn}) {
-        client.Definition = Ex.Relational.Definition.RelationDefinition.FromJson(
-            """{"sheets":[{"sheet":"TomestonesItem","definitions":[{"name":"Item"},{"index":2,"name":"Tomestones"}]}]}""");
-        client.Definition.Compile();
         var neutral = client.GetSheet("TomestonesItem", client.ActiveLanguage);
-        Check(neutral.Language == Language.None, "neutral sheet");
-        var source = neutral.First(r => Convert.ToInt32(r.GetRaw(2)) > 0);
-        var item = (IRow)converter.Convert(source, source.GetRaw(2));
-        Check(item.Key == Convert.ToInt32(source.GetRaw(0)) && item.Sheet.Collection == client, "tomestone client");
+        Check(neutral.Language == Language.None && neutral.Collection == client, "neutral sheet ownership");
     }
-    Console.WriteLine($"Parallel CN/KR Item#{id}, language binding, decoder and tomestone isolation passed");
+    Console.WriteLine($"Parallel CN/KR Item#{id}, language binding, decoder and neutral sheet isolation passed");
 }
 if (args.Length >= 2) CheckClients(args[0], args[1]);
 foreach (var path in args) {

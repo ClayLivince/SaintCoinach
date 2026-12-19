@@ -1,92 +1,46 @@
-﻿using System;
+#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
-using SaintCoinach.Ex.Relational;
-using SaintCoinach.Imaging;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    /// <summary>
-    /// Class representing a duty.
-    /// </summary>
-    public class InstanceContent : ContentBase, IItemSource {
-        #region Properties
-
-        /// <summary>
-        /// Gets the time limit to complete the current content.
-        /// </summary>
-        /// <value>The time limit to complete the current content.</value>
-        public TimeSpan TimeLimit { get { return TimeSpan.FromMinutes(AsInt32("TimeLimit{min}")); } }
-
-        /// <summary>
-        /// Gets the number of parties for the current content.
-        /// </summary>
-        /// <value>The number of parties for the current content.</value>
-        public int PartyCount { get { return AsInt32("PartyCount"); } }
-
-        /// <summary>
-        /// Gets a value indicating whether a specific party composition is required, even in preformed parties.
-        /// </summary>
-        /// <value>A value indicating whether a specific party composition is required, even in preformed parties.</value>
-        /// <seealso cref="PlayersPerParty"/>
-        /// <seealso cref="TanksPerParty"/>
-        /// <seealso cref="HealersPerParty"/>
-        /// <seealso cref="MeleesPerParty"/>
-        /// <seealso cref="RangedPerParty"/>
-        public bool IsForcedPartyComposition { get { return AsBoolean("ForcePartySetup"); } }
-
-        /// <summary>
-        /// Gets the description of the current content.
-        /// </summary>
-        /// <value>The description of the current content.</value>
-        public override Text.XivString Description { get { throw new InvalidOperationException("Use ContentFinderCondition.Description"); } }
-
-        /// <summary>
-        /// Gets the numeric order of the current content.
-        /// </summary>
-        /// <value>The numeric order of the current content.</value>
-        public int SortKey { get { return AsInt32("SortKey"); } }
-
-        /// <summary>
-        /// Gets a value indicating whether a preformed alliance of parties can register for the current content.
-        /// </summary>
-        /// <value>A value indicating whether a preformed alliance of parties can register for the current content.</value>
-        public bool AllowAllianceRegistration { get { return AsBoolean("AllowAllianceRegistration"); } }
-
-        /// <summary>
-        /// Gets the bonus to Allagan Tomestones of Soldiery when completing the current content with a character new to it in the party.
-        /// </summary>
-        /// <value>The bonus to Allagan Tomestones of Soldiery when completing the current content with a character new to it in the party.</value>
-        public int NewPlayerBonus { get { return AsInt32("NewPlayerBonus"); } }
-
-        /// <summary>
-        /// Gets the rewards received over the course of the duty.
-        /// </summary>
-        /// <value>The rewards received over the course of the duty.</value>
-        public override IEnumerable<IContentReward> FixedRewards => TomestoneRewards(false);
-
-
-        public BNpcBase Boss { get { return As<BNpcBase>("BNpcBase{Boss}"); } }
-
-        #endregion
-
-        #region Constructors
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="InstanceContent"/> class.
-        /// </summary>
-        /// <param name="sheet"><see cref="IXivSheet"/> containing this object.</param>
-        /// <param name="sourceRow"><see cref="IRelationalRow"/> to read data from.</param>
-        public InstanceContent(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #region IItemSource Members
-
-        IEnumerable<Item> IItemSource.Items => FixedRewards.Select(r => r.Item);
-
-        #endregion
+public sealed partial class InstanceContent : IItemSource
+{
+    public IEnumerable<TomestoneReward> TomestoneRewards
+    {
+        get
+        {
+            int a = FinalBossCurrencyA, b = FinalBossCurrencyB, c = FinalBossCurrencyC;
+            foreach (var boss in Boss)
+            {
+                a += boss.CurrencyA;
+                b += boss.CurrencyB;
+                c += boss.CurrencyC;
+            }
+            return Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones().Rewards(a, b, c);
+        }
     }
+
+    public TimeSpan TimeLimit => TimeSpan.FromMinutes(TimeLimitmin);
+    public IEnumerable<ContentFinderCondition> FinderEntries =>
+        Source.Sheet.Source.Game.GetSheet("ContentFinderCondition", Source.Sheet.Language)
+            .LookupAll(RowId, nameof(ContentFinderCondition.Content))
+            .Select(v => new ContentFinderCondition(v)).Where(c => c.Instance?.RowId == RowId);
+
+    public IEnumerable<TomestoneReward> FinalBossRewards =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones()
+            .Rewards(FinalBossCurrencyA, FinalBossCurrencyB, FinalBossCurrencyC);
+    public IEnumerable<ContentMemberType> PartySetups => FinderEntries.Select(c => c.ContentMemberType)
+        .OfType<ContentMemberType>().DistinctBy(m => m.RowId);
+    public IEnumerable<TomestoneReward> FixedRewards => TomestoneRewards;
+    public IEnumerable<Item> Items => FixedRewards.Select(r => r.Item).OfType<Item>();
+    public byte? PartyCount => ContentFinderCondition?.PartyCount;
+    public bool? AllowAllianceRegistration => ContentFinderCondition?.AllowAllianceRegistration;
+    public LocalizedText? Description => ContentFinderCondition?.Description;
+    public IEnumerable<TomestoneReward> NewPlayerTomestones =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones()
+            .Rewards(NewPlayerBonusA, NewPlayerBonusB, 0);
 }

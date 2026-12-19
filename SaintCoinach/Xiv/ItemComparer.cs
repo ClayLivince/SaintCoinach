@@ -1,96 +1,34 @@
-﻿using System;
+#nullable enable
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Xiv {
-    public class ItemComparer : IComparer<SaintCoinach.Xiv.ItemBase> {
-        public enum Option {
-            None = 0,
-            Ascending = 1,
-            Descending = -1
-        }
+namespace SaintCoinach.Xiv;
 
-        #region Static
+public sealed class ItemComparer : IComparer<Item>
+{
+    public enum Option { None = 0, Ascending = 1, Descending = -1 }
+    public static ItemComparer Default { get; } = new();
+    public Option CategoryOption { get; init; } = Option.Ascending;
+    public Option EquipLevelOption { get; init; } = Option.Descending;
+    public Option ItemLevelOption { get; init; } = Option.Descending;
 
-        public static readonly ItemComparer Default = new ItemComparer();
-
-        #endregion
-
-        #region Fields
-
-        private Option _CategoryOption = Option.Ascending;
-        private Option _EquipLevelOption = Option.Descending;
-        private Option _ItemLevelOption = Option.Descending;
-
-        #endregion
-
-        #region Properties
-
-        public Option CategoryOption { get { return _CategoryOption; } set { _CategoryOption = value; } }
-        public Option EquipLevelOption { get { return _EquipLevelOption; } set { _EquipLevelOption = value; } }
-        public Option ItemLevelOption { get { return _ItemLevelOption; } set { _ItemLevelOption = value; } }
-
-        #endregion
-
-        #region IComparer<InventoryItem> Members
-
-        public int Compare(SaintCoinach.Xiv.ItemBase x, SaintCoinach.Xiv.ItemBase y) {
-            var ix = x as Item;
-            var iy = y as Item;
-            if (x == y)
-                return 0;
-            if (x == null)
-                return -1;
-
-            if (ix == null)
-                return -1;
-            if (iy == null)
-                return 1;
-            if (ix != null && iy != null) {
-                var comp = CompareCategoryMajor(ix, iy);
-                if (comp != 0)
-                    return comp;
-
-                comp = CompareCategoryMinor(ix, iy);
-                if (comp != 0)
-                    return comp;
-
-                comp = CompareEquipLevel(ix, iy);
-                if (comp != 0)
-                    return comp;
-
-                comp = CompareItemLevel(ix, iy);
-                if (comp != 0)
-                    return comp;
-            }
-
-            return x.Key.CompareTo(y.Key);
-        }
-
-        public int CompareCategoryMajor(SaintCoinach.Xiv.Item x, SaintCoinach.Xiv.Item y) {
-            return ((int)CategoryOption) * x.ItemUICategory.MajorOrder.CompareTo(y.ItemUICategory.MajorOrder);
-        }
-
-        public int CompareCategoryMinor(SaintCoinach.Xiv.Item x, SaintCoinach.Xiv.Item y) {
-            return ((int)CategoryOption) * x.ItemUICategory.MinorOrder.CompareTo(y.ItemUICategory.MinorOrder);
-        }
-
-        public int CompareEquipLevel(SaintCoinach.Xiv.Item x, SaintCoinach.Xiv.Item y) {
-            var ex = 0;
-            var ey = 0;
-            if (x is SaintCoinach.Xiv.Items.Equipment)
-                ex = ((SaintCoinach.Xiv.Items.Equipment)x).EquipmentLevel;
-            if (y is SaintCoinach.Xiv.Items.Equipment)
-                ey = ((SaintCoinach.Xiv.Items.Equipment)y).EquipmentLevel;
-            return ((int)EquipLevelOption) * ex.CompareTo(ey);
-        }
-
-        public int CompareItemLevel(SaintCoinach.Xiv.Item x, SaintCoinach.Xiv.Item y) {
-            return ((int)ItemLevelOption) * x.ItemLevel.Key.CompareTo(y.ItemLevel.Key);
-        }
-
-        #endregion
+    public int Compare(Item? x, Item? y)
+    {
+        if (ReferenceEquals(x, y)) return 0;
+        if (x == null) return -1;
+        if (y == null) return 1;
+        int result = CompareCategoryMajor(x, y);
+        if (result == 0) result = CompareCategoryMinor(x, y);
+        if (result == 0) result = CompareEquipLevel(x, y);
+        if (result == 0) result = CompareItemLevel(x, y);
+        return result == 0 ? x.RowId.CompareTo(y.RowId) : result;
     }
+
+    public int CompareCategoryMajor(Item x, Item y) => (int)CategoryOption *
+        (x.ItemUICategory?.OrderMajor ?? 0).CompareTo(y.ItemUICategory?.OrderMajor ?? 0);
+    public int CompareCategoryMinor(Item x, Item y) => (int)CategoryOption *
+        (x.ItemUICategory?.OrderMinor ?? 0).CompareTo(y.ItemUICategory?.OrderMinor ?? 0);
+    public int CompareEquipLevel(Item x, Item y) => (int)EquipLevelOption * Equip(x).CompareTo(Equip(y));
+    private static int Equip(Item item) => item.EquipSlotCategory == null ? 0 : item.LevelEquip;
+    public int CompareItemLevel(Item x, Item y) => (int)ItemLevelOption *
+        (x.LevelItem?.RowId ?? 0).CompareTo(y.LevelItem?.RowId ?? 0);
 }

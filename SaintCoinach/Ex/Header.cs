@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -49,6 +49,10 @@ namespace SaintCoinach.Ex {
         public int Variant { get; private set; }
         public IEnumerable<Column> Columns { get { return _Columns; } }
         public int ColumnCount {  get { return _Columns.Length; } }
+        public string PagePath(Range page, Language language) => $"exd/{Name}_{page.Start}{language.GetSuffix()}.exd";
+        public int MissingPages(IO.PackCollection packs, Language language) =>
+            DataFileRanges.Count(page => !packs.FileExists(PagePath(page, language)));
+
         public IEnumerable<Range> DataFileRanges { get { return _DataFileRanges; } }
         public IEnumerable<Language> AvailableLanguages { get { return _AvailableLanguages; } }
         public int AvailableLanguagesCount { get { return _AvailableLanguages.Count(x => x != Language.None); } }

@@ -1,19 +1,8 @@
-﻿using SaintCoinach.Ex.Relational;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+#nullable enable
 
-namespace SaintCoinach.Xiv {
-    public class GatheringSubCategory : XivRow {
-        #region Properties
+namespace SaintCoinach.Xiv;
 
-        public Item Item => As<Item>();
-        public string FolkloreBookName => AsString("FolkloreBook");
-
-        #endregion
-
-        public GatheringSubCategory(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-    }
+public sealed partial class GatheringSubCategory
+{
+    public string FolkloreBookName => FolkloreBook.ToString();
 }

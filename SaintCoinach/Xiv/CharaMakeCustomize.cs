@@ -1,16 +1,8 @@
-﻿using SaintCoinach.Ex.Relational;
-using SaintCoinach.Imaging;
+#nullable enable
 
-namespace SaintCoinach.Xiv {
-    public class CharaMakeCustomize : XivRow, IXivRow {
-        #region Properties
-        public int FeatureID { get { return AsInt32("FeatureID"); } }
-        public ImageFile Icon { get { return AsImage("Icon"); } }
-        public int Data { get { return AsInt32("Data"); } }
-        public bool IsPurchasable => AsBoolean("IsPurchasable");
-        #endregion
+namespace SaintCoinach.Xiv;
 
-        public CharaMakeCustomize(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-    }
+public sealed partial class CharaMakeCustomize
+{
+    public ushort Data => UnlockLink;
 }

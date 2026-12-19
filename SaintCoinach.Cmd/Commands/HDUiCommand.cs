@@ -19,11 +19,11 @@ namespace SaintCoinach.Cmd.Commands {
             "/tc"
         };
 
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public HDUiCommand(ARealmReversed realm)
+        public HDUiCommand(CommandContext context)
             : base("uiHD", "Export all, a single, or a range of HD UI icons.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
@@ -81,11 +81,11 @@ namespace SaintCoinach.Cmd.Commands {
         private bool Process(int i, string version) {
             var filePath = string.Format(UiImagePathFormat, i / 1000, version, i);
 
-            if (_Realm.Packs.TryGetFile(filePath, out var file)) {
+            if (_context.Packs.TryGetFile(filePath, out var file)) {
                 if (file is Imaging.ImageFile imgFile) {
                     var img = imgFile.GetImage();
 
-                    var target = new FileInfo(Path.Combine(_Realm.GameVersion, file.Path));
+                    var target = new FileInfo(Path.Combine(_context.GameVersion, file.Path));
                     if (!target.Directory.Exists)
                         target.Directory.Create();
                     var pngPath = target.FullName.Substring(0, target.FullName.Length - target.Extension.Length) + ".png";

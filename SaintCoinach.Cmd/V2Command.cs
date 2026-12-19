@@ -12,25 +12,15 @@ namespace SaintCoinach.Cmd;
 internal static class V2Command
 {
     private const string Usage = """
-        SaintCoinach.Cmd v2 check --game <client> [--details]
-        SaintCoinach.Cmd v2 read <sheet> <id[.sub]> <field> --game <client>
-        SaintCoinach.Cmd v2 csv <sheet> --game <client> [--out <new-file>]
-        SaintCoinach.Cmd v2 shop <id> --game <client> [--details]
+        SaintCoinach.Cmd check --game <client> [--details]
+        SaintCoinach.Cmd read <sheet> <id[.sub]> <field> --game <client>
+        SaintCoinach.Cmd csv <sheet> --game <client> [--out <new-file>]
+        SaintCoinach.Cmd shop <id> --game <client> [--details]
         Repeat --game for multiple clients. Optional --lang en|ja|fr|de|chs|ko|tc and --defs <directory>.
         Use --repo <Git URL, local repo or bundle> [--offline] [--pin release/<batch>|<commit>] instead of --defs.
         check prints physical client signatures and the selected commits. --details includes per-sheet origins.
         read shows every installed language unless --lang is supplied. CSV exports named fields as raw values.
         """;
-
-    internal static void PrintCompatibility(string path, Language language)
-    {
-        try {
-            using var game = new DefinitionGame(language, new GameClient(path));
-            var checks = game.CheckLayouts(language);
-            Console.WriteLine($"V2 {game.DefinitionSource} — {Summary(checks)}");
-        }
-        catch (Exception ex) { Console.Error.WriteLine("V2 check failed. " + ex.Message); }
-    }
 
     private static string Summary(IEnumerable<DefinitionCheck> checks) =>
         string.Join(", ", checks.GroupBy(c => c.Status).Select(g => $"{g.Key} {g.Count()}"));

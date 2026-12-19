@@ -1,57 +1,31 @@
-﻿using System;
+#nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SaintCoinach.Definitions;
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    public class TripleTriadCard : XivRow {
-        public const int PlateIconOffset = 87000;
-        public const int IconOffset = 88000;
+public sealed partial class TripleTriadCard
+{
+    public TripleTriadCardResident? Stats =>
+        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).TripleTriadCardResident.TryGetRow(RowId, out var row)
+            ? row : null;
 
-        #region Fields
-        private TripleTriadCardResident _Resident;
-        #endregion
+    public IconReference? CardIcon => IconFor("card");
+    public IconReference? PlateIcon => IconFor("plate");
 
-        #region Properties
+    private IconReference? IconFor(string kind) =>
+        RowId > 0 && Source.Sheet.Source.Game.Rules.Id("cardIconOffsets", kind) is int offset
+            ? new IconReference(offset + RowId) : null;
+    public byte? Top => Stats?.Top;
+    public byte? Bottom => Stats?.Bottom;
+    public byte? Left => Stats?.Left;
+    public byte? Right => Stats?.Right;
+    public TripleTriadCardType? TripleTriadCardType => Stats?.TripleTriadCardType;
+    public TripleTriadCardRarity? TripleTriadCardRarity => Stats?.TripleTriadCardRarity;
+    public ushort? SaleValue => Stats?.SaleValue;
+    public byte? SortKey => Stats?.SortKey;
 
-        public Text.XivString Name { get { return AsString("Name"); } }
-        public Text.XivString Description { get { return AsString("Description"); } }
-
-        public Imaging.ImageFile Icon { get { return Imaging.IconHelper.GetIcon(Sheet.Collection.PackCollection, Sheet.Collection.ActiveLanguage, IconOffset + Key); } }
-        public Imaging.ImageFile PlateIcon { get { return Imaging.IconHelper.GetIcon(Sheet.Collection.PackCollection, Sheet.Collection.ActiveLanguage, PlateIconOffset + Key); } }
-
-        public TripleTriadCardResident TripleTriadCardResident {
-            get { return _Resident ?? (_Resident = Sheet.Collection.GetSheet<TripleTriadCardResident>()[this.Key]); }
-        }
-
-        public int Top { get { return TripleTriadCardResident.Top; } }
-        public int Bottom { get { return TripleTriadCardResident.Bottom; ; } }
-        public int Left { get { return TripleTriadCardResident.Left; ; } }
-        public int Right { get { return TripleTriadCardResident.Right; ; } }
-
-        public TripleTriadCardRarity TripleTriadCardRarity {
-            get { return TripleTriadCardResident.TripleTriadCardRarity; ; }
-        }
-        public TripleTriadCardType TripleTriadCardType {
-            get { return TripleTriadCardResident.TripleTriadCardType; ; }
-        }
-
-        public int SaleValue { get { return TripleTriadCardResident.SaleValue; ; } }
-        public int SortKey { get { return TripleTriadCardResident.SortKey; ; } }
-
-        #endregion
-
-        #region Constructors
-
-        public TripleTriadCard(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public override string ToString() {
-            return Name;
-        }
-    }
+    public IconReference? Icon => CardIcon;
+    public TripleTriadCardResident? TripleTriadCardResident => Stats;
 }

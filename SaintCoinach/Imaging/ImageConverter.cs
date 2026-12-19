@@ -88,7 +88,7 @@ namespace SaintCoinach.Imaging {
                 }, {
                     ImageFormat.A4R4G4B4, ProcessA4R4G4B4
                 }, {
-                    ImageFormat.A8R8G8B8_1, ProcessA8R8G8B8
+                    ImageFormat.A8, ProcessA8
                 }, {
                     ImageFormat.A8R8G8B8_2, ProcessA8R8G8B8
                 }, {
@@ -105,6 +105,8 @@ namespace SaintCoinach.Imaging {
                     ImageFormat.Dxt5, ProcessDxt5
                 }, {
                     ImageFormat.R3G3B2, ProcessR3G3B2
+                }, {
+                    ImageFormat.BC4, ProcessBC4
                 }, {
                     ImageFormat.BC5, ProcessBC5
                 }, {
@@ -260,6 +262,16 @@ namespace SaintCoinach.Imaging {
             }
         }
 
+        // 0x1131 is an 8-bit coverage mask. Trailing bytes are lower mip
+        // levels, not additional color channels of the top-level image.
+        private static void ProcessA8(byte[] src, byte[] dst, int width, int height) {
+            if (src.Length < dst.Length / 4) throw new System.IO.InvalidDataException("Short A8 texture");
+            for (int i = 0; i < dst.Length / 4; i++) {
+                dst[4*i] = dst[4*i+1] = dst[4*i+2] = 255;
+                dst[4*i+3] = src[i];
+            }
+        }
+
         private static void ProcessA8R8G8B8(byte[] src, byte[] dst, int width, int height) {
             // Some transparent images have larger dst lengths than their src.
             var length = Math.Min(src.Length, dst.Length);
@@ -295,6 +307,14 @@ namespace SaintCoinach.Imaging {
         }
 
         // https://github.com/0ceal0t/Dalamud-VFXEditor/blob/main/VFXEditor/Formats/TextureFormat/TextureDataFile.cs#L275
+
+        private static void ProcessBC4(byte[] src, byte[] dst, int width, int height) {
+            ProcessBC(src, dst, width, height, CompressionFormat.Bc4);
+            for (int i = 0; i < dst.Length; i += 4) {
+                dst[i] = dst[i + 1] = dst[i + 2];
+                dst[i + 3] = 255;
+            }
+        }
 
         private static void ProcessBC5(byte[] src, byte[] dst, int width, int height) {
             ProcessBC(src, dst, width, height, CompressionFormat.Bc5);

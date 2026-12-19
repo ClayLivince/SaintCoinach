@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -19,6 +19,16 @@ namespace SaintCoinach.Graphics {
         }
         static void ReadElement(byte[] buffer, VertexFormatElement element, int offset, ref Vertex vertex) {
             var type = element.DataType;
+            if (type == VertexDataType.Byte8) {
+                uint extra = BitConverter.ToUInt32(buffer, offset + element.Offset + 4);
+                if (element.Attribute == VertexAttribute.BlendWeights)
+                    vertex.ExtraBlendWeights = extra;
+                else if (element.Attribute == VertexAttribute.BlendIndices)
+                    vertex.ExtraBlendIndices = extra;
+                else
+                    throw new NotSupportedException($"Byte8 attribute {element.Attribute}");
+                type = VertexDataType.UInt;
+            }
             if (type == VertexDataType.UInt && element.Attribute == VertexAttribute.BlendWeights)
                 type = VertexDataType.ByteFloat4;
             var data = ReadData(buffer, type, offset + element.Offset);
@@ -46,7 +56,11 @@ namespace SaintCoinach.Graphics {
                     vertex.Tangent1 = (Vector4)data;
                     break;
                 case VertexAttribute.UV:
-                    vertex.UV = ForceToVector4(data);
+                    // An additional tile or lightmap declaration must not replace the base UV.
+                    if (element.UsageIndex == 0) vertex.UV = ForceToVector4(data);
+                    else if (element.UsageIndex == 1) vertex.TexCoord1 = ForceToVector4(data);
+                    else if (element.UsageIndex == 5 && type == VertexDataType.ByteFloat4)
+                        vertex.PackedTexCoord5 = BitConverter.ToUInt32(buffer, offset + element.Offset);
                     break;
                 default:
                     throw new NotSupportedException();

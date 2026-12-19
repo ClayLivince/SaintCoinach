@@ -1,47 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
+#nullable enable
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Collections.Generic;
 
-namespace SaintCoinach.Xiv {
-    [Obsolete("Replaced by QuestRewardOther.")]
-    public class AetherCurrent : XivRow, ILocatable {
-        #region Fields
+namespace SaintCoinach.Xiv;
 
-        bool _HasEObj = false;
-        EObj _EObj;
-
-        #endregion
-
-        #region Properties
-
-        public Quest Quest { get { return As<Quest>(); } }
-
-        public EObj EObj {
-            get {
-                if (!_HasEObj) {
-                    _EObj = Sheet.Collection.GetSheet<EObj>().FirstOrDefault(_ => _.Data == this.Key);
-                    _HasEObj = true;
-                }
-                return _EObj;
-            }
-        }
-
-        public IEnumerable<ILocation> Locations {
-            get {
-                if (EObj == null)
-                    return new ILocation[0];
-                return EObj.Locations;
-            }
-        }
-
-        #endregion
-
-        #region Constructors
-
-        public AetherCurrent(IXivSheet sheet, SaintCoinach.Ex.Relational.IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-    }
+public sealed partial class AetherCurrent : ILocatable
+{
+    public IEnumerable<EObj> Objects => Source.Sheet.Source.Game.GetSheet("EObj", Source.Sheet.Language)
+        .LookupAll(RowId, nameof(Xiv.EObj.Data)).Select(v => new EObj(v));
+    public EObj? EObj => Objects.FirstOrDefault();
+    public IEnumerable<Level> Locations => Objects.SelectMany(o => o.Locations);
 }

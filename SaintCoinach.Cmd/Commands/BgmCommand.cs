@@ -9,15 +9,15 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class BgmCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public BgmCommand(ARealmReversed realm)
+        public BgmCommand(CommandContext context)
             : base("bgm", "Export all BGM files (default), or only those matching specific strings, separated by spaces (e.g. bgm_ride bgm_orch)") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
-            var bgms = _Realm.GameData.GetSheet("BGM");
+            var bgms = _context.Tables.BGM;
             string[] searchStrings;
 
             if (paramList.Length == 0)
@@ -27,8 +27,8 @@ namespace SaintCoinach.Cmd.Commands {
 
             var successCount = 0;
             var failCount = 0;
-            foreach (Xiv.IXivRow bgm in bgms) {
-                var filePath = bgm["File"].ToString();
+            foreach (var bgm in bgms) {
+                var filePath = bgm.File.ToString();
 
                 try {
                     if (string.IsNullOrWhiteSpace(filePath) || !IsMatch(searchStrings, filePath))
@@ -50,14 +50,14 @@ namespace SaintCoinach.Cmd.Commands {
             Output($"Background Music Exported. Processing Orchestrion.", Tharga.Console.Entities.OutputLevel.Information);
 
             try {
-                var orchestrion = _Realm.GameData.GetSheet("Orchestrion");
-                var orchestrionPath = _Realm.GameData.GetSheet("OrchestrionPath");
-                foreach (Xiv.IXivRow orchestrionInfo in orchestrion) {
+                var orchestrion = _context.Tables.Orchestrion;
+                var orchestrionPath = _context.Tables.OrchestrionPath;
+                foreach (var orchestrionInfo in orchestrion) {
                     var filePath = "";
                     try {
-                        var path = orchestrionPath[orchestrionInfo.Key];
-                        var name = orchestrionInfo["Name"].ToString();
-                        filePath = path["File"].ToString();
+                        var path = orchestrionPath[orchestrionInfo.RowId];
+                        var name = orchestrionInfo.Name.ToString();
+                        filePath = path.File.ToString();
 
                         if (string.IsNullOrWhiteSpace(filePath) || !IsMatch(searchStrings, filePath))
                             continue;
@@ -86,7 +86,7 @@ namespace SaintCoinach.Cmd.Commands {
         }
 
         private bool ExportFile(string filePath, string suffix) {
-            if (!_Realm.Packs.TryGetFile(filePath, out var file))
+            if (!_context.Packs.TryGetFile(filePath, out var file))
                 return false;
 
             var scdFile = new Sound.ScdFile(file);
@@ -105,7 +105,7 @@ namespace SaintCoinach.Cmd.Commands {
                 foreach (var invalidChar in System.IO.Path.GetInvalidFileNameChars())
                     fileNameWithoutExtension = fileNameWithoutExtension.Replace(invalidChar.ToString(), "");
 
-                var targetPath = System.IO.Path.Combine(_Realm.GameVersion, System.IO.Path.GetDirectoryName(filePath), fileNameWithoutExtension);
+                var targetPath = System.IO.Path.Combine(_context.GameVersion, System.IO.Path.GetDirectoryName(filePath), fileNameWithoutExtension);
 
                 switch (e.Header.Codec) {
                     case Sound.ScdCodec.MSADPCM:

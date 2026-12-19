@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,5 +12,6 @@ namespace SaintCoinach.Graphics {
         ByteFloat4 = 0x08,
         Half2 = 0x0D,
         Half4 = 0x0E,
+        Byte8 = 0x11,
     }
 }

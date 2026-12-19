@@ -23,7 +23,7 @@ internal static class XivChecks
         int vendorLinks = 0, menus = 0;
         foreach (var shop in t.GilShop.Cast<TypedRecord>().Concat(t.SpecialShop))
         {
-            var vendors = (shop is GilShopRow g ? g.Vendors : ((SpecialShopRow)shop).Vendors).Select(v => v.RowId).ToArray();
+            var vendors = (shop is GilShop g ? g.Vendors : ((SpecialShop)shop).Vendors).Select(v => v.RowId).ToArray();
             var direct = t.FindNpcsWithData(shop.RowId).Select(v => v.RowId).ToArray();
             foreach (int id in direct)
                 Check(t.ENpcBase[id].ENpcData.Any(v => Convert.ToInt32(v.Raw) == shop.RowId), "NPC source");
@@ -49,7 +49,7 @@ internal static class XivChecks
             quests++;
             var prior = quest.PreviousQuests.Select(q => q.RowId).ToArray();
             Check(prior.SequenceEqual(new[] { quest.PreviousQuest_005B_0_005D_, quest.PreviousQuest_005B_1_005D_,
-                quest.PreviousQuest_005B_2_005D_ }.OfType<QuestRow>().Select(q => q.RowId)), "previous quest slots");
+                quest.PreviousQuest_005B_2_005D_ }.OfType<Quest>().Select(q => q.RowId)), "previous quest slots");
             previous += prior.Length;
             gates += quest.JobRequirements.Count();
             if (quest.IssuerNpc != null) issuers++;
@@ -74,13 +74,24 @@ internal static class XivChecks
     public static void Run(string path)
     {
         using var game = new DefinitionGame(null, Language.None, new GameClient(path));
-        Check(typeof(ItemRow).Assembly == typeof(DefinitionGame).Assembly && typeof(ItemRow).Namespace == "SaintCoinach.Xiv", "XIV namespace");
+        Check(typeof(Item).Assembly == typeof(DefinitionGame).Assembly && typeof(Item).Namespace == "SaintCoinach.Xiv", "XIV namespace");
+        var issuer = game.Quests.Select(q => q.IssuerNpc).OfType<ENpcResident>()
+            .First(n => n.Locations.Any(l => l.PlaceName != null));
+        Check(issuer.Locations.First(l => l.PlaceName != null).Object.Link?.RowId == issuer.RowId, "issuer location");
+        var repaired = game.Items.First(i => i.RepairItem != null);
+        Check(repaired.RepairItem.RowId == repaired.ItemRepair.Item.RowId, "repair item");
+        Check(game.Tables.GilShopItem.First(g => g.Item != null) is { } offer &&
+            offer.ToString() == offer.Item.ToString(), "linked display name");
+        RestoredChecks.Run(game);
         ResourceChecks.Run(game);
         CombatChecks.Run(game);
         ActivityChecks.Run(game);
         CheckShopsAndQuests(game);
         CheckCurrencyAndGathering(game);
-        var items = game.Items;
+        var items = game.GetSheet<Item>();
+        Check(items[3601].Name.ToString() == game.Tables.Item[3601].Name.ToString(), "generic Item access");
+        Check(game.GetSubrowSheet<GilShopItem>().First().SubId != null, "generic subrow");
+        Check(typeof(Item).Assembly.GetType("SaintCoinach.ARealmReversed") == null, "legacy runtime leaked");
         Check(items[3601].GetEquipmentStats()[72] is { Normal: 26, HighQuality: 29 }, "additive equipment bonus");
         Check(items[52609].EstimateMeld(5) is { Maximum: 139, Present: 139, Remaining: 0 }, "named gear factors");
         Check(items[52609].EstimateMeld(-1) == null && items[4729].EstimateMeld(5) == null, "unsupported gear");

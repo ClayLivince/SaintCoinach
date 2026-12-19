@@ -1,98 +1,49 @@
-﻿using System;
+#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-using SaintCoinach.Ex.Relational;
 using SaintCoinach.Graphics;
+using SaintCoinach.IO;
 
-namespace SaintCoinach.Xiv {
-    /// <summary>
-    /// Class representing model data (non-humanoid).
-    /// </summary>
-    public class ModelChara : XivRow {
-        #region Properties
-        /// <summary>
-        /// Gets the type of the current model.
-        /// </summary>
-        /// <value>The type of the current model.</value>
-        /// <remarks>
-        /// Confirmed values are:
-        ///   2: Demihuman (chara/demihuman/d{Model}/obj/equipment/e{Base}/model/d{Model}e{Base}_{Variant}.mdl)
-        ///      -> TODO: Variant to str map
-        ///   3: Monster (chara/monster/m{Model}/base/b{Base}/model/m{Model}b{Base}.mdl)
-        ///   4: Static object (?)
-        ///   5: Attached to other NPC, Golem Soulstone, Titan Heart, etc.
-        /// Unconfirmed:
-        ///   1: Special body type? Gaius, Nero, Rhitatyn have this
-        /// </remarks>
-        public int Type { get { return AsInt32("Type"); } }
+namespace SaintCoinach.Xiv;
 
-        /// <summary>
-        /// Gets the key for the current model's file.
-        /// </summary>
-        /// <value>The key for the current model's file.</value>
-        public int ModelKey { get { return AsInt32("Model"); } }
+public sealed partial class ModelChara
+{
+    public ModelResource? Resource
+    {
+        get
+        {
+            if (Model == 0 || Source.Sheet.Source.Game.Rules.Lookup("modelBodyKinds", Type) != "monster") return null;
+            var folder = $"chara/monster/m{Model:D4}/obj/body/b{Base:D4}";
+            return new($"{folder}/model/m{Model:D4}b{Base:D4}.mdl", $"{folder}/b{Base:D4}.imc", 0, Variant);
+        }
+    }
 
-        /// <summary>
-        /// Gets the key for the base of the model to use.
-        /// </summary>
-        /// <value>The key for the base of the model to use.</value>
-        public int BaseKey { get { return AsInt32("Base"); } }
+    public ResolvedModel? OpenModel() => Resource?.Open(Source.Sheet.Source.Excel.PackCollection);
 
-        /// <summary>
-        /// Gets the variant of the model to use.
-        /// </summary>
-        /// <value>The variant of the model to use.</value>
-        public int Variant { get { return AsInt32("Variant"); } }
-        #endregion
+    public ushort ModelKey => Model;
+    public byte BaseKey => Base;
 
-        #region Constructors
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="ModelChara"/> class.
-        /// </summary>
-        /// <param name="sheet"><see cref="IXivSheet"/> containing this object.</param>
-        /// <param name="sourceRow"><see cref="IRelationalRow"/> to read data from.</param>
-        public ModelChara(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #region Models
-
-        public Tuple<ModelDefinition, ImcVariant> GetModelDefinition() {
-            switch (Type) {
-                case 3:
-                    return GetMonsterModelDefinition();
-                default:
-                    throw new InvalidOperationException();
+    public static IEnumerable<string> FindModelPaths(PackCollection packs, bool demi, int model, System.Threading.CancellationToken token)
+    {
+        string prefix = demi ? $"d{model:D4}" : $"m{model:D4}";
+        string root = demi ? $"chara/demihuman/{prefix}/obj/equipment" : $"chara/monster/{prefix}/obj/body";
+        var variants = packs.InstalledVariants(PackIdentifier.Get(root + "/"));
+        if (variants.Count == 0) yield break;
+        string[] suffixes = demi ? ["_met", "_top", "_glv", "_dwn", "_sho"] : [""];
+        for (int i = 0; i <= 9999; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            string key = (demi ? "e" : "b") + i.ToString("D4");
+            string dir = $"{root}/{key}/model";
+            uint hash = Hash.Compute(dir);
+            if (variants.All(p => p.Source is IndexSource index && !index.Index.Directories.ContainsKey(hash))) continue;
+            foreach (string suffix in suffixes)
+            {
+                string name = prefix + key + suffix + ".mdl";
+                if (packs.FileExists(dir + "/" + name))
+                    yield return dir + "/" + name;
             }
         }
-
-        private Tuple<ModelDefinition, ImcVariant> GetMonsterModelDefinition() {
-            const string ImcPathFormat = "chara/monster/m{0:D4}/obj/body/b{1:D4}/b{1:D4}.imc";
-            const string ModelPathFormat = "chara/monster/m{0:D4}/obj/body/b{1:D4}/model/m{0:D4}b{1:D4}.mdl";
-
-            var imcPath = string.Format(ImcPathFormat, ModelKey, BaseKey);
-            var mdlPath = string.Format(ModelPathFormat, ModelKey, BaseKey);
-
-            var packs = this.Sheet.Collection.PackCollection;
-
-            if (!packs.TryGetFile(imcPath, out var imcFileBase) || !packs.TryGetFile(mdlPath, out var mdlFileBase) || !(mdlFileBase is ModelFile))
-                throw new InvalidOperationException($"Unable to find files for {this}.");
-
-            try {
-                var model = ((ModelFile)mdlFileBase).GetModelDefinition();
-                var imcFile = new ImcFile(imcFileBase);
-                var variant = imcFile.GetVariant(Variant);
-
-                return Tuple.Create(model, variant);
-            } catch (Exception ex) {
-                throw new InvalidOperationException($"Unable to load model for {this}.", ex);
-            }
-        }
-
-        #endregion
     }
 }

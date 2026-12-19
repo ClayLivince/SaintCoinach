@@ -1,39 +1,18 @@
-﻿using System;
+#nullable enable
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SaintCoinach.Definitions;
 
-using SaintCoinach.Ex.Relational;
+namespace SaintCoinach.Xiv;
 
-namespace SaintCoinach.Xiv {
-    public class Tribe : XivRow {
+public sealed partial class Tribe
+{
+    public int? MaleModelTypeKey => Source.Sheet.Source.Game.Rules.Id("tribeMale", RowId);
+    public int? FemaleModelTypeKey => Source.Sheet.Source.Game.Rules.Id("tribeFemale", RowId);
 
-        #region Properties
-
-        public short MaleModelTypeKey { get { return (short)(LegacyRules.Data.Id("tribeMale", Key) ?? 0); } }
-        public short FemaleModelTypeKey { get { return (short)(LegacyRules.Data.Id("tribeFemale", Key) ?? 0); } }
-
-        public Text.XivString Masculine { get { return AsString("Masculine"); } }
-        public Text.XivString Feminine { get { return AsString("Feminine"); } }
-
-        public int StrengthBonus { get { return AsInt32("STR"); } }
-        public int VitalityBonus { get { return AsInt32("VIT"); } }
-        public int DexterityBonus { get { return AsInt32("DEX"); } }
-        public int IntelligenceBonus { get { return AsInt32("INT"); } }
-        public int MindBonus { get { return AsInt32("MND"); } }
-        public int PietyBonus { get { return AsInt32("PIE"); } }
-
-        #endregion
-
-        #region Constructor
-
-        public Tribe(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        public override string ToString() {
-            return Feminine;
-        }
-    }
+    public sbyte StrengthBonus => STR;
+    public sbyte VitalityBonus => VIT;
+    public sbyte DexterityBonus => DEX;
+    public sbyte IntelligenceBonus => INT;
+    public sbyte MindBonus => MND;
+    public sbyte PietyBonus => PIE;
 }

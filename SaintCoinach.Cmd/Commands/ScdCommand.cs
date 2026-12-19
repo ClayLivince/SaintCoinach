@@ -7,11 +7,11 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class ScdCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public ScdCommand(ARealmReversed realm)
+        public ScdCommand(CommandContext context)
             : base("scd", "Export specific scd file by inputed path.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
@@ -49,7 +49,7 @@ namespace SaintCoinach.Cmd.Commands {
         }
 
         private bool ExportFile(string filePath, string suffix) {
-            if (!_Realm.Packs.TryGetFile(filePath, out var file))
+            if (!_context.Packs.TryGetFile(filePath, out var file))
                 return false;
 
             var scdFile = new Sound.ScdFile(file);
@@ -68,7 +68,7 @@ namespace SaintCoinach.Cmd.Commands {
                 foreach (var invalidChar in System.IO.Path.GetInvalidFileNameChars())
                     fileNameWithoutExtension = fileNameWithoutExtension.Replace(invalidChar.ToString(), "");
 
-                var targetPath = System.IO.Path.Combine(_Realm.GameVersion, System.IO.Path.GetDirectoryName(filePath), fileNameWithoutExtension);
+                var targetPath = System.IO.Path.Combine(_context.GameVersion, System.IO.Path.GetDirectoryName(filePath), fileNameWithoutExtension);
 
                 switch (e.Header.Codec) {
                     case Sound.ScdCodec.MSADPCM:

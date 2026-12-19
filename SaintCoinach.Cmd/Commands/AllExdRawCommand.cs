@@ -14,16 +14,16 @@ namespace SaintCoinach.Cmd.Commands
 {
     public class AllExdRawCommand : AsyncActionCommandBase
     {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
         /// <summary>
         /// Setup the command
         /// </summary>
-        /// <param name="realm"></param>
-        public AllExdRawCommand(ARealmReversed realm)
+        /// <param name="context"></param>
+        public AllExdRawCommand(CommandContext context)
             : base("allrawexd", "Export all data (default), or only specific data files, seperated by spaces; including all languages. No post-processing is applied to values.")
         {
-            _Realm = realm;
+            _context = context;
         }
 
         /// <summary>
@@ -33,9 +33,11 @@ namespace SaintCoinach.Cmd.Commands
         /// <returns></returns>
         public override async Task InvokeAsync(string[] paramList)
         {
-            var versionPath = _Realm.GameVersion;
-            if (paramList?.Contains("/UseDefinitionVersion") ?? false)
-                versionPath = _Realm.DefinitionVersion;
+            var versionPath = _context.GameVersion;
+            if (paramList.Contains("/UseDefinitionVersion")) {
+                versionPath = _context.Game.LayoutSignature(_context.Language);
+                paramList = paramList.Where(p => p != "/UseDefinitionVersion").ToArray();
+            }
             
             const string CsvFileFormat = "raw-exd-all/{0}{1}.csv";
 
@@ -43,9 +45,9 @@ namespace SaintCoinach.Cmd.Commands
 
             // Gather files to export, may be split by params.
             if (paramList.Length == 0)
-                filesToExport = _Realm.GameData.AvailableSheets;
+                filesToExport = _context.GameData.AvailableSheets;
             else
-                filesToExport = paramList.Select(_ => _Realm.GameData.FixName(_));
+                filesToExport = paramList.Select(_ => _context.GameData.FixName(_));
 
             // Action counts
             var successCount = 0;
@@ -57,10 +59,10 @@ namespace SaintCoinach.Cmd.Commands
             foreach (var name in filesToExport)
             {
                 currentCount++;
-                var sheet = _Realm.GameData.GetSheet(name);
+                var sheet = _context.GameData.GetSheet(name);
 
                 // Loop through all available languages
-                foreach (var lang in sheet.Header.AvailableLanguages)
+                foreach (var lang in _context.GameData.GetInstalledLanguages(name))
                 {
                     var code = lang.GetCode();
                     if (code.Length > 0)
@@ -75,13 +77,12 @@ namespace SaintCoinach.Cmd.Commands
 
                         // Save
                         OutputInformation($"[{currentCount}/{total}] Processing: {name} - Language: {lang.GetSuffix()}");
-                        ExdHelper.SaveAsCsv(sheet, lang, target.FullName, true);
+                        ExdHelper.SaveAsCsv(_context, sheet, lang, target.FullName, true);
                         ++successCount;
                     }
                     catch (Exception e)
                     {
                         OutputError($"Export of {name} failed: {e.Message}");
-                        try { if (target.Exists) { target.Delete(); } } catch { }
                         ++failCount;
                     }
                 }

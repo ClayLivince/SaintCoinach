@@ -25,6 +25,7 @@ namespace SaintCoinach.Graphics.Lgb {
         #region Properties
         LgbEntryType ILgbEntry.Type { get { return Header.Type; } }
         public HeaderData Header { get; private set; }
+        public string AssetPath { get; }
         public string Name { get; private set; }
         public Sgb.SgbFile Gimmick { get; private set; }
         #endregion
@@ -35,12 +36,7 @@ namespace SaintCoinach.Graphics.Lgb {
             
             this.Name = buffer.ReadString(offset + Header.NameOffset);
 
-            var gimmickFilePath = buffer.ReadString(offset + Header.GimmickFileOffset);
-            if (!string.IsNullOrWhiteSpace(gimmickFilePath)) {
-                SaintCoinach.IO.File file;
-                //if (packs.TryGetFile(gimmickFilePath, out file))
-                //    this.Gimmick = new Sgb.SgbFile(file);
-            }
+            AssetPath = buffer.ReadString(offset + Header.GimmickFileOffset);
         }
         #endregion
     }

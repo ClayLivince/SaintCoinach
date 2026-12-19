@@ -1,18 +1,9 @@
-using SaintCoinach.Ex.Relational;
+#nullable enable
+using SaintCoinach.Definitions;
 
-namespace SaintCoinach.Xiv {
-    public class CraftAction : ClassJobActionBase {
-        #region Constructors
+namespace SaintCoinach.Xiv;
 
-        #region Constructor
-
-        public CraftAction(IXivSheet sheet, IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        #endregion
-
-        public override Text.XivString Description => AsString("Description");
-        public int Cost => AsInt32("Cost");
-    }
+public sealed partial class CraftAction : IClassJobAction
+{
+    LocalizedText? IClassJobAction.Description => Description;
 }

@@ -15,11 +15,11 @@ using Tharga.Console.Commands.Base;
 
 namespace SaintCoinach.Cmd.Commands {
     public class AllExdCommand : AsyncActionCommandBase {
-        private ARealmReversed _Realm;
+        private readonly CommandContext _context;
 
-        public AllExdCommand(ARealmReversed realm)
+        public AllExdCommand(CommandContext context)
             : base("allexd", "Export all data (default), or only specific data files, seperated by spaces; including all languages.") {
-            _Realm = realm;
+            _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
@@ -28,27 +28,26 @@ namespace SaintCoinach.Cmd.Commands {
             IEnumerable<string> filesToExport;
 
             if (paramList.Length == 0)
-                filesToExport = _Realm.GameData.AvailableSheets;
+                filesToExport = _context.GameData.AvailableSheets;
             else
-                filesToExport = paramList.Select(_ => _Realm.GameData.FixName(_));
+                filesToExport = paramList.Select(_ => _context.GameData.FixName(_));
 
             var successCount = 0;
             var failCount = 0;
             foreach (var name in filesToExport) {
-                var sheet = _Realm.GameData.GetSheet(name);
-                foreach(var lang in sheet.Header.AvailableLanguages) {
+                var sheet = _context.GameData.GetSheet(name);
+                foreach(var lang in _context.GameData.GetInstalledLanguages(name)) {
                     var code = lang.GetCode();
                     if (code.Length > 0)
                         code = "." + code;
-                    var target = new FileInfo(Path.Combine(_Realm.GameVersion, string.Format(CsvFileFormat, name, code)));
+                    var target = new FileInfo(Path.Combine(_context.GameVersion, string.Format(CsvFileFormat, name, code)));
                     try {
                         if (!target.Directory.Exists)
                             target.Directory.Create();
-                        ExdHelper.SaveAsCsv(sheet, lang, target.FullName, false);
+                        ExdHelper.SaveAsCsv(_context, sheet, lang, target.FullName, false);
                         ++successCount;
                     } catch (Exception e) {
                         OutputError($"Export of {name} failed: {e.Message}");
-                        try { if (target.Exists) { target.Delete(); } } catch { }
                         ++failCount;
                     }
                 }

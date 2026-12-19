@@ -1,47 +1,34 @@
-﻿using System;
+#nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Xiv {
-    public class CompanyCraftSequence : XivRow, IItemSource {
-        #region Fields
-        private CompanyCraftPart[] _CompanyCraftParts;
-        #endregion
+namespace SaintCoinach.Xiv;
 
-        #region Properties
+public sealed partial class CompanyCraftSequence : IItemSource
+{
+    public AirshipExplorationPart? AirshipPart =>
+        ResultItem?.AdditionalData.Link is { Sheet.Name: "AirshipExplorationPart" } part ? new(part) : null;
+    public SubmarinePart? SubmarinePart =>
+        ResultItem?.AdditionalData.Link is { Sheet.Name: "SubmarinePart" } part ? new(part) : null;
 
-        public Item ResultItem { get { return As<Item>("ResultItem"); } }
-        public CompanyCraftDraftCategory CompanyCraftDraftCategory { get { return As<CompanyCraftDraftCategory>(); } }
-        public CompanyCraftType CompanyCraftType { get { return As<CompanyCraftType>(); } }
-        public CompanyCraftDraft CompanyCraftDraft { get { return As<CompanyCraftDraft>(); } }
-        public IEnumerable<CompanyCraftPart> CompanyCraftParts { get { return _CompanyCraftParts ?? (_CompanyCraftParts = BuildCraftParts()); } }
+    public IEnumerable<CompanyCraftPart> Parts => CompanyCraftPart.OfType<CompanyCraftPart>();
 
-        IEnumerable<Item> IItemSource.Items { get { yield return ResultItem; } }
-
-        #endregion
-
-        #region Constructors
-
-        public CompanyCraftSequence(IXivSheet sheet, SaintCoinach.Ex.Relational.IRelationalRow sourceRow) : base(sheet, sourceRow) { }
-
-        #endregion
-
-        private CompanyCraftPart[] BuildCraftParts() {
-            const int Count = 8;
-
-            var parts = new List<CompanyCraftPart>();
-
-            for(var i = 0; i < Count; ++i) {
-                var part = As<CompanyCraftPart>(i);
-                if (part == null || part.Key == 0)
-                    continue;
-
-                parts.Add(part);
+    // Preserve repeated materials in different parts and phases. A single process has no phase number.
+    public IEnumerable<CompanyCraftIngredient> Ingredients
+    {
+        get
+        {
+            foreach (var part in Parts)
+            {
+                var processes = part.Processes.ToArray();
+                foreach (var (i, process) in processes.Index())
+                    foreach (var request in process.Requests)
+                        if (request.SupplyItem?.Item is { } item)
+                            yield return new(part, processes.Length > 1 ? i + 1 : 0, process, request, item);
             }
-
-            return parts.ToArray();
         }
     }
+    public IEnumerable<Item> Items { get { if (ResultItem is { } item) yield return item; } }
+
+    public IEnumerable<CompanyCraftPart> CompanyCraftParts => Parts;
 }

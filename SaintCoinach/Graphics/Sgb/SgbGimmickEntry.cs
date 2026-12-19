@@ -27,7 +27,8 @@ namespace SaintCoinach.Graphics.Sgb {
         SgbGroupEntryType ISgbGroupEntry.Type { get { return Header.Type; } }
         public HeaderData Header { get; private set; }
         public string Name { get; private set; }
-        public SgbFile Gimmick { get; private set; }
+        readonly Lazy<SgbFile> child;
+        public SgbFile Gimmick => child.Value;
         #endregion
 
         #region Constructor
@@ -36,11 +37,8 @@ namespace SaintCoinach.Graphics.Sgb {
             this.Name = buffer.ReadString(offset + Header.NameOffset);
 
             var sgbFileName = buffer.ReadString(offset + Header.GimmickFileOffset);
-            if (!string.IsNullOrWhiteSpace(sgbFileName)) {
-                SaintCoinach.IO.File file;
-                if (packs.TryGetFile(sgbFileName, out file))
-                    this.Gimmick = new SgbFile(file);
-            }
+            child = new Lazy<SgbFile>(() => !string.IsNullOrWhiteSpace(sgbFileName) &&
+                packs.TryGetFile(sgbFileName, out var file) ? new SgbFile(file) : null);
         }
         #endregion
     }

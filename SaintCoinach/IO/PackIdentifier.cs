@@ -37,7 +37,8 @@ namespace SaintCoinach.IO {
                 { "ex2", 0x02 },
                 { "ex3", 0x03 },
                 { "ex4", 0x04 },
-                { "ex5", 0x05 }
+                { "ex5", 0x05 },
+                { "ex6", 0x06 }
             };
         public static readonly Dictionary<byte, string> KeyToExpansionMap = ExpansionToKeyMap.ToDictionary(_ => _.Value, _ => _.Key);
         #endregion
