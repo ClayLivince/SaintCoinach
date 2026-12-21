@@ -1,0 +1,4 @@
+[submodule "definitions"]
+	path = definitions
+	url = https://github.com/ClayLivince/SaintCoinach.Definitions.git
+	branch = v2

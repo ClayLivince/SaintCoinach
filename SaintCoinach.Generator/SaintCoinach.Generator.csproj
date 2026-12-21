@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(SchemaRoot)/src/SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
+    <ProjectReference Include="../SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
   </ItemGroup>
 </Project>

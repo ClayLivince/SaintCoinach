@@ -4,8 +4,8 @@
     <SheetBundle>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/SaintCoinach.Sheets.zip</SheetBundle>
   </PropertyGroup>
   <ItemGroup>
-    <SheetGeneratorSource Include="../SaintCoinach.Generator/Program.cs;../SaintCoinach.Generator/SaintCoinach.Generator.csproj;$(SchemaRoot)/src/SaintCoinach.Definitions/**/*.cs;$(SchemaRoot)/src/SaintCoinach.Definitions/*.csproj;$(SchemaRoot)/src/SaintCoinach.Schema/Model/*.cs;$(SchemaRoot)/src/SaintCoinach.Schema/Formats/V2/DefinitionJson.cs;$(SchemaRoot)/src/SaintCoinach.Schema/Layout/*.cs;$(SchemaRoot)/src/SaintCoinach.Schema/GameData/ExcelHeader.cs;$(SchemaRoot)/src/SaintCoinach.Schema/GameData/Crc32.cs"
-                          Exclude="$(SchemaRoot)/src/SaintCoinach.Definitions/obj/**;$(SchemaRoot)/src/SaintCoinach.Definitions/bin/**" />
+    <SheetGeneratorSource Include="../SaintCoinach.Generator/Program.cs;../SaintCoinach.Generator/SaintCoinach.Generator.csproj;../SaintCoinach.Definitions/**/*.cs;../SaintCoinach.Definitions/SaintCoinach.Definitions.csproj"
+                          Exclude="../SaintCoinach.Definitions/obj/**;../SaintCoinach.Definitions/bin/**" />
     <UpToDateCheckInput Include="@(SheetGeneratorSource);$(DefinitionRoot)/*.json;$(DefinitionRoot)/layouts/*.json;$(MSBuildThisFileDirectory)GenerateSheets.targets" />
     <UpToDateCheckOutput Include="$(SheetSource);$(SheetBundle)" />
     <Content Include="$(DefinitionRoot)/config/*.json" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -21,6 +21,8 @@
       <DefinitionFiles Include="$(DefinitionRoot)/*.json;$(DefinitionRoot)/layouts/*.json" />
       <FileWrites Include="$(SheetSource);$(SheetInputs);$(SheetBundle)" />
     </ItemGroup>
+    <Error Condition="'@(DefinitionFiles)' == ''"
+           Text="Missing V2 sheet definitions in $(DefinitionRoot). Run git submodule update --init --recursive in the SaintCoinach checkout or set DefinitionRoot to a local Definitions directory." />
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <WriteLinesToFile File="$(SheetInputs)" Lines="@(DefinitionFiles)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>

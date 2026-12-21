@@ -16,7 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SaintCoinach.Generator/SaintCoinach.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" />
-    <ProjectReference Include="$(SchemaRoot)/src/SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
+    <ProjectReference Include="../SaintCoinach.Definitions/SaintCoinach.Definitions.csproj" />
     <ProjectReference Include="..\DotSquish\DotSquish.csproj" />
   </ItemGroup>
   <!--
