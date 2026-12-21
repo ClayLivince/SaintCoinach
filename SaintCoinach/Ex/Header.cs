@@ -43,7 +43,7 @@ namespace SaintCoinach.Ex {
 
         #region Properties
 
-        public ExCollection Collection { get; private set; }
+        public ExcelReader Collection { get; private set; }
         public File File { get; private set; }
         public string Name { get; private set; }
         public int Variant { get; private set; }
@@ -64,7 +64,7 @@ namespace SaintCoinach.Ex {
 
         #region Constructor
 
-        public Header(ExCollection collection, string name, File file) {
+        public Header(ExcelReader collection, string name, File file) {
             Collection = collection;
             Name = name;
             File = file;

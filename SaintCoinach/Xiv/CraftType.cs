@@ -9,9 +9,8 @@ public sealed partial class CraftType
     {
         get
         {
-            var game = Source.Sheet.Source.Game;
-            return game.Rules.Id("craftJobs", RowId) is int job &&
-                game.Tables.In(Source.Sheet.Language).ClassJob.TryGetRow(job, out var row) ? row : null;
+            return GameData.Rules.Id("craftJobs", RowId) is int job &&
+                GameData.Tables.ClassJob.TryGetRow(job, out var row) ? row : null;
         }
     }
 }

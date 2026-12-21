@@ -1,16 +1,18 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class GilShop : IShop
 {
-    private SheetCatalog ShopTables => Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+    #region Properties
+
+    private SheetCatalog ShopTables => GameData.Tables;
     public IEnumerable<ENpcBase> Vendors => ShopTables.ShopNpcs(RowId);
     public IEnumerable<GilShopItem> Offers => ShopTables.GilShopItem.GetOrEmpty(RowId).Where(o => o.Item != null);
-    public Item? Currency => Source.Sheet.Source.Game.Rules.Id("currencyItems", "gil") is int id &&
+    public Item? Currency => GameData.Rules.Id("currencyItems", "gil") is int id &&
         ShopTables.Item.TryGetRow(id, out var item) ? item : null;
     public IEnumerable<ShopExchange> Exchanges => Offers.Select(o =>
         new ShopExchange(this, o, [new(o.Item, 1, o.IsHQ)], [o.Cost!]));
@@ -21,4 +23,6 @@ public sealed partial class GilShop : IShop
 
     public IEnumerable<ENpcBase> ENpcs => Vendors;
     public IEnumerable<ShopExchange> ShopListings => Exchanges;
+
+    #endregion
 }

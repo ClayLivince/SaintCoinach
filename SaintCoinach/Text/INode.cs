@@ -6,8 +6,12 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text {
     public interface INode {
+        #region Properties
+
         TagType Tag { get; }
         NodeFlags Flags { get; }
+
+        #endregion
         void ToString(StringBuilder builder);
         T Accept<T>(SaintCoinach.Text.Nodes.INodeVisitor<T> visitor);
     }

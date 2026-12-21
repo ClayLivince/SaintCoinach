@@ -1,5 +1,5 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,19 +9,31 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class Mount
 {
+    #region Properties
+
     public MountTransient? Details =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).MountTransient.TryGetRow(RowId, out var row) ? row : null;
+        GameData.Tables.MountTransient.TryGetRow(RowId, out var row) ? row : null;
     public LocalizedText? Description => Details?.Description;
     public LocalizedText? GuideDescription => Details?.DescriptionEnhanced;
     public LocalizedText? Tooltip => Details?.Tooltip;
+
+    #endregion
 }
 
 public sealed class MountIndex
 {
+    #region Fields
+
     readonly HashSet<int> MultiRows=[];
     readonly HashSet<string> MultiPaths=new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<int,string> Rows=[];
     readonly Dictionary<string,string> Paths=new(StringComparer.OrdinalIgnoreCase);
+
+    readonly Dictionary<int,string> petRows=[];
+    readonly Dictionary<string,string> petPaths=new(StringComparer.OrdinalIgnoreCase);
+
+    #endregion
+    public string? Pet(int row,string? path)=>row>0?petRows.GetValueOrDefault(row):path==null?null:petPaths.GetValueOrDefault(path);
 
     public static MountIndex Build(SheetCatalog tables, CancellationToken ct, System.Action<string>? log = null)
     {
@@ -49,6 +61,18 @@ public sealed class MountIndex
                 catch(Exception ex) when(ex is not (OperationCanceledException or OutOfMemoryException)){log?.Invoke(ex.Message);}
             }
         }catch(Exception ex) when(ex is not (OperationCanceledException or OutOfMemoryException)){log?.Invoke(ex.Message);}
+        void Pets(IEnumerable<(ModelChara? Model,string Name)> source){
+            try{
+                foreach(var (model,name) in source){
+                    ct.ThrowIfCancellationRequested();
+                    if(model?.Resource?.ModelPath is not {} path)continue;
+                    Add(result.petRows,model.RowId,name.Trim());
+                    Add(result.petPaths,path,name.Trim());
+                }
+            }catch(Exception ex) when(ex is not (OperationCanceledException or OutOfMemoryException)){log?.Invoke(ex.Message);}
+        }
+        Pets(tables.Companion.Select(x=>(x.Model,x.Singular.ToString())));
+        Pets(tables.PetMirage.Select(x=>(x.ModelChara,x.Name.ToString())));
         return result;
     }
     // Only raw MDL scans lack a ModelChara row. Don't leak names across variants.

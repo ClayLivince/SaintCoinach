@@ -1,13 +1,15 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class DisposalShop : IShop
 {
-    private SheetCatalog ShopTables => Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+    #region Properties
+
+    private SheetCatalog ShopTables => GameData.Tables;
     public IEnumerable<ENpcBase> Vendors => ShopTables.ShopNpcs(RowId);
     public IEnumerable<DisposalShopItem> Offers =>
         ShopTables.DisposalShopItem.GetOrEmpty(RowId).Where(o => o.ItemReceived != null);
@@ -20,4 +22,6 @@ public sealed partial class DisposalShop : IShop
 
     public IEnumerable<ENpcBase> ENpcs => Vendors;
     public IEnumerable<ShopExchange> ShopListings => Exchanges;
+
+    #endregion
 }

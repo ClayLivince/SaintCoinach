@@ -6,12 +6,20 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text.Nodes {
     public class DefaultElement : INode {
+        #region Fields
+
         private readonly TagType _Tag;
         private readonly StaticByteArray _Data;
+
+        #endregion
+
+        #region Properties
 
         public TagType Tag { get { return _Tag; } }
         public INode Data { get { return _Data; } }
         NodeFlags INode.Flags { get { return NodeFlags.IsStatic; } }
+
+        #endregion
 
         public DefaultElement(TagType tag, byte[] innerBuffer) {
             _Tag = tag;

@@ -1,16 +1,18 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class FccShop : IShop
 {
-    private SheetCatalog ShopTables => Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+    #region Properties
+
+    private SheetCatalog ShopTables => GameData.Tables;
     public IEnumerable<ENpcBase> Vendors => ShopTables.ShopNpcs(RowId);
     public IEnumerable<FccShop_ItemData> Offers => ItemData.Where(o => o.Item != null);
-    public Item? CreditDisplayProxy => Source.Sheet.Source.Game.Rules.Id("currencyItems", "companyCreditProxy") is int id &&
+    public Item? CreditDisplayProxy => GameData.Rules.Id("currencyItems", "companyCreditProxy") is int id &&
         ShopTables.Item.TryGetRow(id, out var item) ? item : null;
     public IEnumerable<ShopExchange> Exchanges => Offers.Select(o =>
         new ShopExchange(this, o, [new(o.Item, 1)], [new(CreditDisplayProxy, o.Cost)]));
@@ -22,4 +24,6 @@ public sealed partial class FccShop : IShop
 
     public IEnumerable<ENpcBase> ENpcs => Vendors;
     public IEnumerable<ShopExchange> ShopListings => Exchanges;
+
+    #endregion
 }

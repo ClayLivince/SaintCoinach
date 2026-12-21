@@ -6,11 +6,19 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text.Expressions {
     public class ObjectWithDisplay {
+        #region Fields
+
         private readonly object _Display;
         private readonly object _Object;
 
+        #endregion
+
+        #region Properties
+
         public object Display { get { return _Display; } }
         public object Object { get { return _Object; } }
+
+        #endregion
 
         public ObjectWithDisplay(object display, object obj) {
             if (display == null)

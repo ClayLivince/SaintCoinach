@@ -13,16 +13,20 @@ public sealed partial class ModelChara
     {
         get
         {
-            if (Model == 0 || Source.Sheet.Source.Game.Rules.Lookup("modelBodyKinds", Type) != "monster") return null;
+            if (Model == 0 || GameData.Rules.Lookup("modelBodyKinds", Type) != "monster") return null;
             var folder = $"chara/monster/m{Model:D4}/obj/body/b{Base:D4}";
             return new($"{folder}/model/m{Model:D4}b{Base:D4}.mdl", $"{folder}/b{Base:D4}.imc", 0, Variant);
         }
     }
 
-    public ResolvedModel? OpenModel() => Resource?.Open(Source.Sheet.Source.Excel.PackCollection);
+    public ResolvedModel? OpenModel() => Resource?.Open(GameData.Packs);
+
+    #region Properties
 
     public ushort ModelKey => Model;
     public byte BaseKey => Base;
+
+    #endregion
 
     public static IEnumerable<string> FindModelPaths(PackCollection packs, bool demi, int model, System.Threading.CancellationToken token)
     {

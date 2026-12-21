@@ -132,7 +132,7 @@ namespace SaintCoinach.Ex {
 
         public Header Header { get { return SourceSheet.Header; } }
 
-        public ExCollection Collection { get { return SourceSheet.Collection; } }
+        public ExcelReader Collection { get { return SourceSheet.Collection; } }
 
         public bool ContainsRow(int row) {
             return _RowOffsets.ContainsKey(row);

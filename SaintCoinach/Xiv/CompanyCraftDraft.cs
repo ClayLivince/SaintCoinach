@@ -6,11 +6,14 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class CompanyCraftDraft
 {
+    #region Properties
+
     public IEnumerable<CompanyCraftDraft_RequiredItems> Materials =>
         RequiredItems.Where(r => r.Count > 0 && r.RequiredItem != null);
 
     public IEnumerable<CompanyCraftSequence> UnlockedSequences =>
-        Source.Sheet.Source.Game.GetSheet("CompanyCraftSequence", Source.Sheet.Language)
-            .LookupAll(RowId, nameof(CompanyCraftSequence.CompanyCraftDraft))
-            .Select(v => new CompanyCraftSequence(v)).Where(s => s.ResultItem != null);
+        GameData.GetSheet<CompanyCraftSequence>()
+            .LookupAll(RowId, nameof(CompanyCraftSequence.CompanyCraftDraft)).Where(s => s.ResultItem != null);
+
+    #endregion
 }

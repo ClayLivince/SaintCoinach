@@ -1,12 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class Leve : ILocatable, IItemSource
 {
+    #region Properties
+
     public IconReference? PlateIcon => LeveVfx?.Icon;
     public IconReference? FrameIcon => LeveVfxFrame?.Icon;
     public IEnumerable<Level> Locations
@@ -20,8 +22,8 @@ public sealed partial class Leve : ILocatable, IItemSource
 
     public GrandCompany? Company =>
         LeveAssignmentType is { } type &&
-        Source.Sheet.Source.Game.Rules.Id("leveCompanies", type.RowId) is int id &&
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GrandCompany.TryGetRow(id, out var company)
+        GameData.Rules.Id("leveCompanies", type.RowId) is int id &&
+        GameData.Tables.GrandCompany.TryGetRow(id, out var company)
             ? company : null;
 
     // Garland estimates gathering XP from the level table only when no fixed reward is present.
@@ -30,9 +32,8 @@ public sealed partial class Leve : ILocatable, IItemSource
         get
         {
             if (ExpReward > 0) return ExpReward;
-            var game = Source.Sheet.Source.Game;
-            if (LeveAssignmentType is not { } type || game.Rules.Lookup("leveExperience", type.RowId) != "gathering" ||
-                !game.Tables.In(Source.Sheet.Language).GatheringExp.TryGetRow(ClassJobLevel, out var level)) return null;
+            if (LeveAssignmentType is not { } type || GameData.Rules.Lookup("leveExperience", type.RowId) != "gathering" ||
+                !GameData.Tables.GatheringExp.TryGetRow(ClassJobLevel, out var level)) return null;
             return (double)ExpFactor * level.Exp;
         }
     }
@@ -41,8 +42,7 @@ public sealed partial class Leve : ILocatable, IItemSource
     {
         get
         {
-            if (DataId.Link is not { Sheet.Name: "CraftLeve" } link) return null;
-            var craft = new CraftLeve(link);
+            if (DataId.Link?.AsRow<CraftLeve>() is not { } craft) return null;
             return craft.Leve?.RowId == RowId ? craft : null;
         }
     }
@@ -55,4 +55,6 @@ public sealed partial class Leve : ILocatable, IItemSource
     public Level? StartLevel => LevelStart;
     public IconReference? IssuerIcon => IconIssuer;
     public LeveVfx? FrameLeveVfx => LeveVfxFrame;
+
+    #endregion
 }

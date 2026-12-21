@@ -1,13 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
-using SaintCoinach.Definitions;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class Tribe
 {
-    public int? MaleModelTypeKey => Source.Sheet.Source.Game.Rules.Id("tribeMale", RowId);
-    public int? FemaleModelTypeKey => Source.Sheet.Source.Game.Rules.Id("tribeFemale", RowId);
+    #region Properties
+
+    public int? MaleModelTypeKey => GameData.Rules.Id("tribeMale", RowId);
+    public int? FemaleModelTypeKey => GameData.Rules.Id("tribeFemale", RowId);
 
     public sbyte StrengthBonus => STR;
     public sbyte VitalityBonus => VIT;
@@ -15,4 +16,6 @@ public sealed partial class Tribe
     public sbyte IntelligenceBonus => INT;
     public sbyte MindBonus => MND;
     public sbyte PietyBonus => PIE;
+
+    #endregion
 }

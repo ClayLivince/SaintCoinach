@@ -5,6 +5,8 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class Recipe : IItemSource
 {
+    #region Properties
+
     public Item? UnlockItem => SecretRecipeBook?.Item;
     public ClassJob? ClassJob => CraftType?.ClassJob;
 
@@ -17,7 +19,7 @@ public sealed partial class Recipe : IItemSource
     {
         get
         {
-            var rules = Source.Sheet.Source.Game.Rules;
+            var rules = GameData.Rules;
             var entries = Ingredients;
             var slots = new List<(int Index, Item Item, int Amount, bool Crystal, int Level)>(entries.Count);
             long weight = 0;
@@ -43,4 +45,6 @@ public sealed partial class Recipe : IItemSource
     public byte ResultCount => AmountResult;
     public Status? RequiredStatus => StatusRequired;
     public Item? RequiredItem => ItemRequired;
+
+    #endregion
 }

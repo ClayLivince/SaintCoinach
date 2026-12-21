@@ -6,18 +6,20 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class RetainerTask : IItemSource
 {
+    #region Properties
+
     public TimeSpan BaseDuration => TimeSpan.FromMinutes(MaxTimemin);
     public RetainerTaskNormal? Normal =>
-        !IsRandom && Task.Link is { Sheet.Name: "RetainerTaskNormal" } task ? new(task) : null;
+        !IsRandom ? Task.Link?.AsRow<RetainerTaskNormal>() : null;
     public RetainerTaskRandom? Random =>
-        IsRandom && Task.Link is { Sheet.Name: "RetainerTaskRandom" } task ? new(task) : null;
+        IsRandom ? Task.Link?.AsRow<RetainerTaskRandom>() : null;
 
     public IEnumerable<VentureTier> Tiers
     {
         get
         {
             if (ClassJobCategory is not { } jobs) yield break;
-            var kind = Source.Sheet.Source.Game.Rules.Lookup("ventureCategories", jobs.RowId);
+            var kind = GameData.Rules.Lookup("ventureCategories", jobs.RowId);
             var normal = Normal;
             if (normal == null && Random == null) yield break;
             var quantities = normal?.Quantity;
@@ -40,4 +42,6 @@ public sealed partial class RetainerTask : IItemSource
         }
     }
     public IEnumerable<Item> Items => Normal?.Items ?? Random?.Items ?? [];
+
+    #endregion
 }

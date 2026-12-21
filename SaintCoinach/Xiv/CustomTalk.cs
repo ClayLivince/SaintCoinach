@@ -6,8 +6,12 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class CustomTalk
 {
+    #region Properties
+
     public IEnumerable<ENpcBase> ENpcs =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).FindNpcsWithData(RowId);
+        GameData.Tables.FindNpcsWithData(RowId);
     public IEnumerable<CustomTalk_Script> ScriptCommands =>
         Script.Where(c => !string.IsNullOrWhiteSpace(c.ScriptInstruction.ToString()));
+
+    #endregion
 }

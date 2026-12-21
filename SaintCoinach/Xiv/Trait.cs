@@ -1,11 +1,15 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class Trait
 {
+    #region Properties
+
     public TraitTransient? Details =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).TraitTransient.TryGetRow(RowId, out var row) ? row : null;
+        GameData.Tables.TraitTransient.TryGetRow(RowId, out var row) ? row : null;
     public LocalizedText? Description => Details?.Description;
+
+    #endregion
 }

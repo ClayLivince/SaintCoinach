@@ -6,9 +6,13 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class RacingChocoboName
 {
+    #region Properties
+
     public IEnumerable<RacingChocoboNameInfo> InfoRows =>
-        Source.Sheet.Source.Game.GetSheet("RacingChocoboNameInfo", Source.Sheet.Language)
-            .LookupAll(RowId, nameof(RacingChocoboNameInfo.Name)).Select(v => new RacingChocoboNameInfo(v));
+        GameData.GetSheet<RacingChocoboNameInfo>()
+            .LookupAll(RowId, nameof(RacingChocoboNameInfo.Name));
     public RacingChocoboNameInfo? Info => InfoRows.FirstOrDefault();
     public RacingChocoboNameCategory? Category => Info?.RacingChocoboNameCategory;
+
+    #endregion
 }

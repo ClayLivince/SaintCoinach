@@ -131,7 +131,7 @@ namespace SaintCoinach.Text {
             if (evalArgs.Length > 2)
                 colKey = ToInteger(evalArgs[2]);
 
-            var row = Data.GetSheet(sheetName)[rowKey];
+            var row = Data.GetRawSheet(sheetName)[rowKey];
             var value = row[colKey];
             if (value is INode) {
                 var innerParams = new EvaluationParameters(parameters);
@@ -178,19 +178,11 @@ namespace SaintCoinach.Text {
             if (evalArgs.Length > 4)
                 attributiveColumnKey += ToInteger(evalArgs[4]);
 
-            var row = Data.GetSheet(sheetName)[rowKey];
-            object value;
-            if (row is Ex.IMultiRow)
-                value = ((Ex.IMultiRow)row)[columnKey, lang];
-            else
-                value = row[columnKey];
-
-            var attributiveRow = Data.GetSheet(AttributiveSheetName)[attributiveRowKey];
-            object attributiveValue;
-            if (attributiveRow is Ex.IMultiRow)
-                attributiveValue = ((Ex.IMultiRow)attributiveRow)[attributiveColumnKey, lang];
-            else
-                attributiveValue = attributiveRow[attributiveColumnKey];
+            var localized = Data.In(lang);
+            var row = localized.GetRawSheet(sheetName)[rowKey];
+            var value = row[columnKey];
+            var attributiveRow = localized.GetRawSheet(AttributiveSheetName)[attributiveRowKey];
+            var attributiveValue = attributiveRow[attributiveColumnKey];
 
             var innerParams = new EvaluationParameters(parameters);
             innerParams.InputParameters.Clear();

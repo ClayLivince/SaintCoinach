@@ -5,6 +5,8 @@ namespace SaintCoinach.Xiv;
 
 public sealed class QuestRequirements(Quest quest)
 {
+    #region Properties
+
     public Quest Quest { get; } = quest;
     public IEnumerable<QuestJobGate> ClassJobs => Quest.JobRequirements;
     public DutyRequirement InstanceContent => new(Quest.RequiredDutyMode, Quest.RequiredDuties);
@@ -18,4 +20,6 @@ public sealed class QuestRequirements(Quest quest)
     public BeastReputationRank? BeastReputationRank => Quest.BeastReputationRank;
     public Mount? Mount => Quest.MountRequired;
     public bool RequiresHousing => Quest.IsHouseRequired;
+
+    #endregion
 }

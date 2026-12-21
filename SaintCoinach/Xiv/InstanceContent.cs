@@ -2,13 +2,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
 using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class InstanceContent : IItemSource
 {
+    #region Properties
+
     public IEnumerable<TomestoneReward> TomestoneRewards
     {
         get
@@ -20,18 +21,17 @@ public sealed partial class InstanceContent : IItemSource
                 b += boss.CurrencyB;
                 c += boss.CurrencyC;
             }
-            return Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones().Rewards(a, b, c);
+            return GameData.Tables.GetTomestones().Rewards(a, b, c);
         }
     }
 
     public TimeSpan TimeLimit => TimeSpan.FromMinutes(TimeLimitmin);
     public IEnumerable<ContentFinderCondition> FinderEntries =>
-        Source.Sheet.Source.Game.GetSheet("ContentFinderCondition", Source.Sheet.Language)
-            .LookupAll(RowId, nameof(ContentFinderCondition.Content))
-            .Select(v => new ContentFinderCondition(v)).Where(c => c.Instance?.RowId == RowId);
+        GameData.GetSheet<ContentFinderCondition>()
+            .LookupAll(RowId, nameof(ContentFinderCondition.Content)).Where(c => c.Instance?.RowId == RowId);
 
     public IEnumerable<TomestoneReward> FinalBossRewards =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones()
+        GameData.Tables.GetTomestones()
             .Rewards(FinalBossCurrencyA, FinalBossCurrencyB, FinalBossCurrencyC);
     public IEnumerable<ContentMemberType> PartySetups => FinderEntries.Select(c => c.ContentMemberType)
         .OfType<ContentMemberType>().DistinctBy(m => m.RowId);
@@ -41,6 +41,8 @@ public sealed partial class InstanceContent : IItemSource
     public bool? AllowAllianceRegistration => ContentFinderCondition?.AllowAllianceRegistration;
     public LocalizedText? Description => ContentFinderCondition?.Description;
     public IEnumerable<TomestoneReward> NewPlayerTomestones =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones()
+        GameData.Tables.GetTomestones()
             .Rewards(NewPlayerBonusA, NewPlayerBonusB, 0);
+
+    #endregion
 }

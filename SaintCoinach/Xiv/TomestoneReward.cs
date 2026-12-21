@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.Generic;
-using SaintCoinach.Definitions;
 using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;

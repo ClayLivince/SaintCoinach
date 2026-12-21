@@ -1,5 +1,5 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 using System.Linq;
 using System.Collections.Generic;
 
@@ -7,6 +7,8 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class CharaMakeType
 {
+    #region Properties
+
     public IEnumerable<(int Face, int Option, IconReference Icon, int Index)> FacialFeatureIcons
     {
         get
@@ -22,4 +24,6 @@ public sealed partial class CharaMakeType
     }
 
     public IEnumerable<(int Face, int Option, IconReference Icon, int Index)> FacialFeatureIcon => FacialFeatureIcons;
+
+    #endregion
 }

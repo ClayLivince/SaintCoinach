@@ -1,5 +1,4 @@
 #nullable enable
-using SaintCoinach.Definitions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,19 +7,21 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class TerritoryType
 {
-    public IEnumerable<Map> Maps => Source.Sheet.Source.Game.GetSheet("Map", Source.Sheet.Language)
-        .LookupAll(RowId, nameof(Map.TerritoryType)).Select(v => new Map(v));
+    public IEnumerable<Map> Maps => GameData.GetSheet<Map>()
+        .LookupAll(RowId, nameof(Map.TerritoryType));
 
     public Map? GetRelatedMap(uint index) => Maps.FirstOrDefault(m => m.FloorIndex == index) ?? Map;
     public Weather? Forecast(DateTimeOffset time) => EffectiveWeatherRate?.Forecast(time);
+    #region Properties
+
     public IEnumerable<Weather> PossibleWeathers => EffectiveWeatherRate?.PossibleWeathers ?? [];
     public IEnumerable<WeatherGroup> WeatherGroups
     {
         get
         {
-            var tables = Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
-            if (DefinedValue.Key(Source[nameof(WeatherRate)].Raw) is > 0 and int key &&
-                tables.Supports(nameof(WeatherGroup)))
+            var tables = GameData.Tables;
+            if (WeatherRateId is > 0 and var key &&
+                tables.Supports<WeatherGroup>())
                 foreach (var row in tables.WeatherGroup.GetOrEmpty(key)) yield return row;
         }
     }
@@ -30,4 +31,6 @@ public sealed partial class TerritoryType
 
     public PlaceName? RegionPlaceName => PlaceNameRegion;
     public PlaceName? ZonePlaceName => PlaceNameZone;
+
+    #endregion
 }

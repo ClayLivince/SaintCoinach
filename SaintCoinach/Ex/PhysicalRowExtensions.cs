@@ -5,6 +5,27 @@ using SaintCoinach.Text;
 namespace SaintCoinach.Ex {
     /// <summary>Physical EXH types only. Logical converters are bypassed.</summary>
     public static class PhysicalRowExtensions {
+        // Zero is often meaningful in numeric tables. Only classify blank text-bearing
+        // rows here. Ignore padding and relative string offsets when testing the payload.
+        internal static bool IsEmptyPlaceholder(this IDataRow row) {
+            var header = row.Sheet.Header;
+            var buffer = row.Sheet.GetBuffer();
+            bool hasText = false;
+            for (int index = 0; index < header.ColumnCount; index++) {
+                var column = header.GetColumn(index);
+                if (column.Type == 0) {
+                    hasText = true;
+                    if (!DataReaders.StringDataReader.GetBytes(buffer, column, row).IsEmpty)
+                        return false;
+                } else if (column.Type is >= 0x19 and <= 0x20) {
+                    if (row.ReadBoolean(index)) return false;
+                } else if (buffer.AsSpan(row.Offset + column.Offset, column.Reader.Length).ContainsAnyExcept((byte)0)) {
+                    return false;
+                }
+            }
+            return hasText;
+        }
+
         private static Column Require(IDataRow row, int index, int type) {
             if (row is Variant2.DataRow)
                 throw new InvalidOperationException($"{row.Sheet.Name}#{row.Key}: select a subrow first.");

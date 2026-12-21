@@ -6,10 +6,12 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class CompanyCraftSequence : IItemSource
 {
+    #region Properties
+
     public AirshipExplorationPart? AirshipPart =>
-        ResultItem?.AdditionalData.Link is { Sheet.Name: "AirshipExplorationPart" } part ? new(part) : null;
+        ResultItem?.AdditionalData.Link?.AsRow<AirshipExplorationPart>();
     public SubmarinePart? SubmarinePart =>
-        ResultItem?.AdditionalData.Link is { Sheet.Name: "SubmarinePart" } part ? new(part) : null;
+        ResultItem?.AdditionalData.Link?.AsRow<SubmarinePart>();
 
     public IEnumerable<CompanyCraftPart> Parts => CompanyCraftPart.OfType<CompanyCraftPart>();
 
@@ -31,4 +33,6 @@ public sealed partial class CompanyCraftSequence : IItemSource
     public IEnumerable<Item> Items { get { if (ResultItem is { } item) yield return item; } }
 
     public IEnumerable<CompanyCraftPart> CompanyCraftParts => Parts;
+
+    #endregion
 }

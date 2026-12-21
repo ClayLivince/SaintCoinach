@@ -1,10 +1,12 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class GrandCompanyRank
 {
+    #region Properties
+
     public uint MaximumSeals => MaxSeals;
     public IconReference? MaelstromIcon => IconMaelstrom;
     public IconReference? SerpentsIcon => IconSerpents;
@@ -12,4 +14,6 @@ public sealed partial class GrandCompanyRank
     public Quest? MaelstromQuest => QuestMaelstrom;
     public Quest? SerpentsQuest => QuestSerpents;
     public Quest? FlamesQuest => QuestFlames;
+
+    #endregion
 }

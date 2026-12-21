@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text {
     public static class StringTokens {
+        #region Fields
+
         public const string TagOpen = "<";
         public const string TagClose = ">";
         public const string ElementClose = "/";
@@ -19,5 +21,7 @@ namespace SaintCoinach.Text {
         public const string InvertName = "Not";
 
         public const string TopLevelParameterName = "TopLevelParameter";
+
+        #endregion
     }
 }

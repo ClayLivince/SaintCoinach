@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using SaintCoinach.Definitions;
 using SaintCoinach.Imaging;
 
 namespace SaintCoinach.Xiv;
@@ -44,7 +43,7 @@ public sealed partial class Map
         if (string.IsNullOrWhiteSpace(id)) return null;
         string stem = $"ui/map/{id}/{id.Replace("/", "")}";
         string suffix = small ? "_s.tex" : "_m.tex";
-        var packs = Source.Sheet.Source.Excel.PackCollection;
+        var packs = GameData.Packs;
         ImageFile? Open(string path) => packs.TryGetFile(path, out var file)
             ? file as ImageFile ?? new ImageFile(file.Pack, file.CommonHeader) : null;
         return Open(stem + suffix) is { } image ? new(image, Open(stem + "m" + suffix)) : null;
@@ -58,8 +57,12 @@ public sealed partial class Map
         return territory.Terrain == null && territory.LgbFiles.Length == 0 ? null : territory;
     }
 
+    #region Properties
+
     public sbyte Index => MapIndex;
     public PlaceName? RegionPlaceName => PlaceNameRegion;
     public PlaceName? LocationPlaceName => PlaceNameSub;
-    public int Hierarchy => DefinedValue.Key(Source[nameof(MapType)].Raw) ?? 0;
+    public int Hierarchy => MapTypeId;
+
+    #endregion
 }

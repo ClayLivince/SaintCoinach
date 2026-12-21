@@ -6,10 +6,18 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text.Expressions {
     public class ExpressionCollection : IExpression {
+        #region Fields
+
         private readonly IExpression[] _Children;
+
+        #endregion
+
+        #region Properties
 
         public IEnumerable<IExpression> Children { get { return _Children; } }
         public string Separator { get; set; }
+
+        #endregion
 
         public ExpressionCollection(params IExpression[] children) : this((IEnumerable<IExpression>)children) { }
         public ExpressionCollection(IEnumerable<IExpression> children) {

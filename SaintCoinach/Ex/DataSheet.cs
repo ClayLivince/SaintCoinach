@@ -25,11 +25,11 @@ namespace SaintCoinach.Ex {
 
         #region Constructors
 
-        public DataSheet(ExCollection collection, Header header, Language language) {
+        public DataSheet(ExcelReader collection, Header header, Language language) {
             Collection = collection;
             Header = header;
             Language = language;
-            if (collection.AllowPartialSheets)
+            if (collection?.AllowPartialSheets == true)
                 foreach (var page in header.DataFileRanges)
                     if (!collection.PackCollection.FileExists(header.PagePath(page, language)))
                         (missingPages ??= new()).Add(page.Start);
@@ -37,12 +37,9 @@ namespace SaintCoinach.Ex {
 
         #endregion
 
-        public ExCollection Collection { get; private set; }
+        public ExcelReader Collection { get; private set; }
         public Header Header { get; private set; }
         public Language Language { get; private set; }
-        // Keep the weakly cached parent reachable while a caller holds a localized sheet.
-        internal IMultiSheet LanguageSource { get; set; }
-
         public int Count => Pages.Sum(page => page.Count);
         public IEnumerable<int> Keys => Pages.SelectMany(page => page.Keys);
 

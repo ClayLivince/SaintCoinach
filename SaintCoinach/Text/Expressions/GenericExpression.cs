@@ -6,11 +6,19 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text.Expressions {
     public class GenericExpression : IValueExpression {
+        #region Fields
+
         public static readonly GenericExpression Empty = new GenericExpression(null);
 
         private readonly object _Value;
 
+        #endregion
+
+        #region Properties
+
         public object Value { get { return _Value; } }
+
+        #endregion
 
         public GenericExpression(object value) {
             _Value = value;

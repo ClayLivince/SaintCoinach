@@ -1,10 +1,12 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public interface IClassJobAction
 {
+    #region Properties
+
     int RowId { get; }
     LocalizedText Name { get; }
     IconReference? Icon { get; }
@@ -12,4 +14,6 @@ public interface IClassJobAction
     ClassJob? ClassJob { get; }
     ClassJobCategory? ClassJobCategory { get; }
     byte ClassJobLevel { get; }
+
+    #endregion
 }

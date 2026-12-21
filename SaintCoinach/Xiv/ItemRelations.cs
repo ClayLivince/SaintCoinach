@@ -8,12 +8,16 @@ namespace SaintCoinach.Xiv;
 // One index per language on its owning game. Reading an Item alone never scans other tables.
 internal sealed class ItemRelations(SheetCatalog tables)
 {
+    #region Fields
+
     internal readonly Lazy<(ILookup<int, ShopExchange> Rewards, ILookup<int, ShopExchange> Costs)> Shops =
         new(() =>
         {
             var exchanges = tables.GetShopExchanges().ToArray();
             return (Index(exchanges, e => e.Rewards), Index(exchanges, e => e.Costs));
         });
+
+    #endregion
 
     private static ILookup<int, ShopExchange> Index(ShopExchange[] exchanges,
         Func<ShopExchange, IReadOnlyList<ShopAmount>> select) =>
@@ -26,16 +30,16 @@ internal sealed class ItemRelations(SheetCatalog tables)
 
     private static IEnumerable<IItemSource> Sources(SheetCatalog t)
     {
-        if (t.Supports(nameof(InstanceContent))) foreach (var s in t.InstanceContent) yield return s;
-        if (t.Supports(nameof(ContentRoulette))) foreach (var s in t.ContentRoulette) yield return s;
-        if (t.Supports(nameof(Achievement))) foreach (var s in t.Achievement) yield return s;
-        if (t.Supports(nameof(Quest), nameof(BeastRankBonus))) foreach (var s in t.Quest) yield return s;
-        if (t.Supports(nameof(Leve), nameof(LeveRewardItem), nameof(LeveRewardItemGroup)))
+        if (t.Supports<InstanceContent>()) foreach (var s in t.InstanceContent) yield return s;
+        if (t.Supports<ContentRoulette>()) foreach (var s in t.ContentRoulette) yield return s;
+        if (t.Supports<Achievement>()) foreach (var s in t.Achievement) yield return s;
+        if (t.Supports<Quest>() && t.Supports<BeastRankBonus>()) foreach (var s in t.Quest) yield return s;
+        if (t.Supports<Leve>() && t.Supports<LeveRewardItem>() && t.Supports<LeveRewardItemGroup>())
             foreach (var s in t.Leve) yield return s;
-        if (t.Supports(nameof(GatheringPointBase), nameof(GatheringItem), nameof(SpearfishingItem)))
+        if (t.Supports<GatheringPointBase>() && t.Supports<GatheringItem>() && t.Supports<SpearfishingItem>())
             foreach (var s in t.GatheringPointBase) yield return s;
-        if (t.Supports(nameof(FishingSpot))) foreach (var s in t.FishingSpot) yield return s;
-        if (t.Supports(nameof(RetainerTask), nameof(RetainerTaskNormal), nameof(RetainerTaskRandom))) foreach (var s in t.RetainerTask) yield return s;
-        if (t.Supports(nameof(CompanyCraftSequence))) foreach (var s in t.CompanyCraftSequence) yield return s;
+        if (t.Supports<FishingSpot>()) foreach (var s in t.FishingSpot) yield return s;
+        if (t.Supports<RetainerTask>() && t.Supports<RetainerTaskNormal>() && t.Supports<RetainerTaskRandom>()) foreach (var s in t.RetainerTask) yield return s;
+        if (t.Supports<CompanyCraftSequence>()) foreach (var s in t.CompanyCraftSequence) yield return s;
     }
 }

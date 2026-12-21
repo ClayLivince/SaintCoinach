@@ -6,6 +6,8 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class Materia
 {
+    #region Properties
+
     public IEnumerable<MateriaTier> Grades
     {
         get
@@ -17,4 +19,6 @@ public sealed partial class Materia
     }
 
     public IEnumerable<MateriaTier> Items => Grades;
+
+    #endregion
 }

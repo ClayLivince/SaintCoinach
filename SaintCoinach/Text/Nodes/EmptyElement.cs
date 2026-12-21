@@ -6,10 +6,18 @@ using System.Threading.Tasks;
 
 namespace SaintCoinach.Text.Nodes {
     public class EmptyElement : INode {
+        #region Fields
+
         private readonly TagType _Tag;
+
+        #endregion
+
+        #region Properties
 
         public TagType Tag { get { return _Tag; } }
         NodeFlags INode.Flags { get { return NodeFlags.IsStatic; } }
+
+        #endregion
 
         public EmptyElement(TagType tag) {
             _Tag = tag;

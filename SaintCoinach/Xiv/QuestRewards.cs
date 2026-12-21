@@ -6,6 +6,8 @@ namespace SaintCoinach.Xiv;
 
 public sealed class QuestRewards(Quest quest)
 {
+    #region Properties
+
     public Quest Quest { get; } = quest;
     public ClassJob? ClassJob => Quest.ClassJobUnlock;
     public uint Gil => Quest.GilReward;
@@ -28,4 +30,6 @@ public sealed class QuestRewards(Quest quest)
                 yield return new(group.Key.Mode, group.First().Category, group.ToArray());
         }
     }
+
+    #endregion
 }

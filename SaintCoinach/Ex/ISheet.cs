@@ -7,7 +7,7 @@ namespace SaintCoinach.Ex {
 
         string Name { get; }
         Header Header { get; }
-        ExCollection Collection { get; }
+        ExcelReader Collection { get; }
         int Count { get; }
         IRow this[int row] { get; }
         object this[int row, int column] { get; }

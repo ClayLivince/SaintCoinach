@@ -6,10 +6,14 @@ namespace SaintCoinach.Xiv;
 public sealed class ItemComparer : IComparer<Item>
 {
     public enum Option { None = 0, Ascending = 1, Descending = -1 }
+    #region Properties
+
     public static ItemComparer Default { get; } = new();
     public Option CategoryOption { get; init; } = Option.Ascending;
     public Option EquipLevelOption { get; init; } = Option.Descending;
     public Option ItemLevelOption { get; init; } = Option.Descending;
+
+    #endregion
 
     public int Compare(Item? x, Item? y)
     {

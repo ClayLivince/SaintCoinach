@@ -1,5 +1,5 @@
 #nullable enable
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 

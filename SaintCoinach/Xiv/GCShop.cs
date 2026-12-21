@@ -1,21 +1,22 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class GCShop : IShop
 {
-    private SheetCatalog ShopTables => Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language);
+    private SheetCatalog ShopTables => GameData.Tables;
     public IEnumerable<ENpcBase> Vendors => ShopTables.ShopNpcs(RowId);
     public IEnumerable<GCScripShopCategory> Categories => GrandCompany is { } company
-        ? Source.Sheet.Source.Game.GetSheet("GCScripShopCategory", Source.Sheet.Language)
-            .LookupAll(company.RowId, nameof(GCScripShopCategory.GrandCompany))
-            .Select(v => new GCScripShopCategory(v)) : [];
+        ? GameData.GetSheet<GCScripShopCategory>()
+            .LookupAll(company.RowId, nameof(GCScripShopCategory.GrandCompany)) : [];
     public IEnumerable<GCScripShopItem> Offers => Categories.SelectMany(c => c.Offers);
 
     public override string ToString() => GrandCompany?.ToString() ?? base.ToString();
+    #region Properties
+
     public IEnumerable<ShopExchange> Exchanges => Offers.Select(o =>
         new ShopExchange(this, o, [new(o.Item, 1)], [o.Cost]));
     public IEnumerable<Item> Items => Exchanges.SelectMany(e => e.Rewards)
@@ -25,4 +26,6 @@ public sealed partial class GCShop : IShop
 
     public IEnumerable<ENpcBase> ENpcs => Vendors;
     public IEnumerable<ShopExchange> ShopListings => Exchanges;
+
+    #endregion
 }

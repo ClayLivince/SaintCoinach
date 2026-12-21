@@ -1,7 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
@@ -10,8 +10,7 @@ public sealed partial class ItemAction
     // HQ data is a complete value, unlike the additive bonuses on equipment.
     public ConsumableEffect? GetEffect(bool highQuality = false)
     {
-        var game = Source.Sheet.Source.Game;
-        var rules = game.Rules;
+        var rules = GameData.Rules;
         if (ActionKind is not { } kind) return null;
         var data = Datas;
         int? Read(string map, string name)
@@ -21,7 +20,7 @@ public sealed partial class ItemAction
             return highQuality ? entry.HQ : entry.Data;
         }
 
-        var tables = game.Tables.In(Source.Sheet.Language);
+        var tables = GameData.Tables;
         if (rules.Lookup("actionTargets", kind) == "ItemFood")
         {
             if (Read("actionDataIndices", kind) is not int id || id == 0 ||
@@ -49,27 +48,28 @@ public sealed partial class ItemAction
 
     public IEnumerable<DefinedValue> Targets(bool highQuality = false)
     {
-        var game = Source.Sheet.Source.Game;
-        var rules = game.Rules;
+        var rules = GameData.Rules;
         if (ActionKind is not { } kind || rules.Lookup("actionTargets", kind) is not { } names ||
             rules.Id("actionDataIndices", kind) is not int index || index >= Datas.Count) yield break;
         var data = Datas[index];
         var key = highQuality ? data.HQ : data.Data;
-        var language = Source.Sheet.Language;
         if (key == 0) yield break;
         foreach (var name in names.Split('/'))
         {
-            if (!game.CanReadSheet(name, language)) continue;
-            foreach (var row in game.GetSheet(name, language).LookupAll(key, rules.Lookup("actionTargetKeys", kind)))
+            if (!GameData.CanReadSheet(name)) continue;
+            foreach (var row in GameData.GetDefinedSheet(name).LookupAll(key, rules.Lookup("actionTargetKeys", kind)))
                 yield return row;
         }
     }
 
-    public string? ActionKind => DefinedValue.Key(Source[nameof(Action)].Raw) is int action
-        ? Source.Sheet.Source.Game.Rules.Lookup("actionKinds", action) : null;
+    #region Properties
+
+    public string? ActionKind => GameData.Rules.Lookup("actionKinds", ActionId);
     public int DataCount => Datas.Count;
+
+    #endregion
     public ushort GetData(int index) => Datas[index].Data;
     public ushort GetHqData(int index) => Datas[index].HQ;
 
-    public int Type => DefinedValue.Key(Source[nameof(Action)].Raw) ?? 0;
+    public int Type => ActionId;
 }

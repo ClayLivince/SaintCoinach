@@ -7,9 +7,17 @@ namespace SaintCoinach.Xiv;
 
 public sealed partial class WeatherRate
 {
+    #region Fields
+
     public static readonly TimeSpan WeatherChangeInterval = TimeSpan.FromHours(8);
+
+    #endregion
+    #region Properties
+
     public IEnumerable<Weather> PossibleWeathers => Weathers.Where(w => w.Rate > 0)
         .Select(w => w.Weather).OfType<Weather>().DistinctBy(w => w.RowId);
+
+    #endregion
 
     public Weather? Forecast(EorzeaDateTime time) => ForecastUnix(time.GetUnixTime());
     public Weather? Forecast(DateTimeOffset time) => ForecastUnix(time.ToUnixTimeSeconds());

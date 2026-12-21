@@ -1,17 +1,18 @@
 #nullable enable
-using SaintCoinach.Definitions;
 using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class Companion
 {
+    #region Properties
+
     // Combat stats, strengths, skill and descriptions share the companion's row ID.
     public CompanionTransient? Details =>
-        Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).CompanionTransient.TryGetRow(RowId, out var row)
+        GameData.Tables.CompanionTransient.TryGetRow(RowId, out var row)
             ? row : null;
 
-    public string DisplayPlural => Source.Sheet.Language == Language.Japanese ? Singular.ToString() : Plural.ToString();
+    public string DisplayPlural => GameData.Language == Language.Japanese ? Singular.ToString() : Plural.ToString();
     public LocalizedText? Description => Details?.Description;
     public LocalizedText? GuideDescription => Details?.DescriptionEnhanced;
     public LocalizedText? Tooltip => Details?.Tooltip;
@@ -30,4 +31,6 @@ public sealed partial class Companion
     public bool? StrongVsShield => Details?.StrengthShield;
     public bool? StrongVsEye => Details?.StrengthEye;
     public bool? StrongVsArcana => Details?.StrengthArcana;
+
+    #endregion
 }

@@ -7,13 +7,30 @@ using SaintCoinach.Schema.Formats.V2;
 using SaintCoinach.Schema.Layout;
 using SaintCoinach.Schema.Model;
 
-namespace SaintCoinach.Definitions;
+namespace SaintCoinach.Ex;
 
 internal static class DefinitionBundle
 {
+    internal static (Dictionary<string, SheetDefinition>, Func<string, SheetLayout?>) ReadDirectory(
+        string root,
+        Action<string>? warning
+    )
+    {
+        var definitions = DefinitionJson.ReadDirectory(root, warning);
+        return (
+            definitions,
+            name =>
+            {
+                var path = Path.Combine(root, "layouts", name);
+                return File.Exists(path) ? LayoutSnapshot.Read(path) : null;
+            }
+        );
+    }
+
     public static (Dictionary<string, SheetDefinition>, Func<string, SheetLayout?>) Load()
     {
-        using var stream = typeof(DefinitionBundle).Assembly.GetManifestResourceStream("SaintCoinach.Sheets.zip")
+        using var stream =
+            typeof(DefinitionBundle).Assembly.GetManifestResourceStream("SaintCoinach.Sheets.zip")
             ?? throw new InvalidDataException("Missing bundled V2 definitions.");
         using var archive = new ZipArchive(stream);
         var definitions = new Dictionary<string, SheetDefinition>(StringComparer.Ordinal);

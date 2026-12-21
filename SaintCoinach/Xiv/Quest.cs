@@ -2,42 +2,51 @@
 using System.Collections.Generic;
 using System.Linq;
 using SaintCoinach.Definitions;
+using SaintCoinach.Ex;
 
 namespace SaintCoinach.Xiv;
 
 public sealed partial class Quest : IItemSource
 {
-    // Garland ImportQuestEventIcon: repeatable quests share the second offset.
-    public static int? EventIconId(DefinedValue quest)
+    static bool ISheetType<Quest>.IsEmpty(DefinedValue source)
     {
-        var field=quest["EventIconType"];
-        var type=field.Value as DefinedValue;
-        if(type==null)
+        if (!source.Sheet.HasField(nameof(Name)) || !source.Sheet.HasField(nameof(Id)))
+            return source.Row.IsEmptyPlaceholder();
+        return !source.HasText(nameof(Id)) && !source.HasText(nameof(Name));
+    }
+
+    // Garland ImportQuestEventIcon: repeatable quests share the second offset.
+    public int? EventIconId()
+    {
+        var type = EventIconType;
+        if (type == null)
         {
-            int key=System.Convert.ToInt32(field.Raw);
-            if(key<=32)return null;
-            var types=quest.Sheet.Source.Game.GetSheet("EventIconType",quest.Sheet.Language);
-            if(!types.TryGetRow(key-32,out type))return null;
+            var key = EventIconTypeId;
+            if (key <= 32) return null;
+            var types = GameData.GetSheet<EventIconType>();
+            if (!types.TryGetRow(key - 32, out type)) return null;
         }
-        int icon=System.Convert.ToInt32(type!.Row.GetRaw(0));
-        return icon<=0?null:icon+(type.RowId==4?0:System.Convert.ToBoolean(quest["IsRepeatable"].Raw)?2:1);
+        int icon = type.NpcIconAvailable?.Id ?? 0;
+        return icon <= 0 ? null : icon + (type.RowId == 4 ? 0 : IsRepeatable ? 2 : 1);
     }
 
     public string? ExpansionCode => Expansion is { } expansion
-        ? Source.Sheet.Source.Game.Rules.Lookup("expansionCodes", expansion.RowId) : null;
+        ? GameData.Rules.Lookup("expansionCodes", expansion.RowId) : null;
 
-    private XivRules Rules => Source.Sheet.Source.Game.Rules;
+    private XivRules Rules => GameData.Rules;
     public string? RepeatSchedule => IsRepeatable ? Rules.Lookup("questRepeatIntervals", RepeatIntervalType) : null;
     public string? PreviousQuestMode => Rules.Lookup("questPrerequisiteJoins", PreviousQuestJoin);
     public string? RewardMode => Rules.Lookup("questRewardModes", ItemRewardType);
     public ENpcResident? IssuerNpc => Resident(IssuerStart);
     public ENpcResident? TargetNpc => Resident(TargetEnd);
     private static ENpcResident? Resident(DefinedValue value) =>
-        value.Link is { Sheet.Name: "ENpcResident" } npc ? new ENpcResident(npc) : null;
+        value.Link?.AsRow<ENpcResident>();
+
+    #region Properties
 
     // PreviousQuest[0..] are separated by an unrelated physical column.
     public IEnumerable<Quest> PreviousQuests =>
-        Source["PreviousQuest"].Elements.Select(v => v.Link).OfType<DefinedValue>().Select(v => new Quest(v));
+        new[] { PreviousQuest_0, PreviousQuest_1, PreviousQuest_2 }.OfType<Quest>();
     public IEnumerable<Quest> ExcludedQuests => QuestLock.OfType<Quest>();
     public IEnumerable<InstanceContent> RequiredDuties => InstanceContent.OfType<InstanceContent>();
     public IEnumerable<QuestJobGate> JobRequirements
@@ -56,12 +65,12 @@ public sealed partial class Quest : IItemSource
         {
             var mode = RewardMode;
             if (CurrencyRewardCount > 0)
-                yield return new(CurrencyReward, DefinedValue.Key(Source[nameof(CurrencyReward)].Raw) ?? 0,
+                yield return new(CurrencyReward, CurrencyRewardId,
                     CurrencyRewardCount, "currency", 0);
             if (TomestoneCountReward > 0)
             {
-                int slot = DefinedValue.Key(TomestoneReward.Raw) ?? 0;
-                var stone = Source.Sheet.Source.Game.Tables.In(Source.Sheet.Language).GetTomestones().BySlot(slot);
+                int slot = TomestoneRewardId;
+                var stone = GameData.Tables.GetTomestones().BySlot(slot);
                 yield return new(stone?.Item, slot, TomestoneCountReward, "tomestone", 0);
             }
             foreach (var (i, entry) in Catalysts.Index())
@@ -70,11 +79,12 @@ public sealed partial class Quest : IItemSource
 
             foreach (var (i, entry) in Rewards.Index())
             {
-                if (DefinedValue.Key(entry.Reward.Raw) is not int raw || raw == 0) continue;
+                var raw = entry.RewardId;
+                if (raw == 0) continue;
                 var link = entry.Reward.Link;
-                if (link?.Sheet.Name == "QuestClassJobReward")
+                if (link?.AsSubrows<QuestClassJobReward>() is { } rewards)
                 {
-                    foreach (var row in link.Subrows.Select(v => new QuestClassJobReward(v)))
+                    foreach (var row in rewards)
                     {
                         if (row.ClassJobCategory is not { } category) continue;
                         foreach (var r in row.Rewards)
@@ -82,16 +92,15 @@ public sealed partial class Quest : IItemSource
                                 yield return new(item, raw, r.Amount, "classJob", i, Category: category) { JobSubId = row.SubId };
                     }
                 }
-                else if (link?.Sheet.Name == "BeastRankBonus")
+                else if (link?.AsRow<BeastRankBonus>() is { } bonus)
                 {
-                    var bonus = new BeastRankBonus(link);
                     var amounts = bonus.ItemQuantity.ToArray();
                     yield return new(bonus.Item, raw, amounts.DefaultIfEmpty().Max(), "rank", i, AmountsByRank: amounts);
                 }
                 else
                 {
                     var kind = mode == "gender" ? Rules.Lookup("questGenderSlots", i) : mode;
-                    var item = link?.Sheet.Name == "Item" ? new Item(link) : null;
+                    var item = link?.AsRow<Item>();
                     yield return new(item, raw, entry.ItemCountReward, kind ?? "unknown", i, Stain: RewardStain[i]);
                 }
             }
@@ -121,4 +130,6 @@ public sealed partial class Quest : IItemSource
     // Rewards is the generated array of raw slots.
     public QuestRewards RewardDetails => new(this);
     public IEnumerable<QuestRewardItemGroup> RewardGroups => RewardDetails.Items;
+
+    #endregion
 }
