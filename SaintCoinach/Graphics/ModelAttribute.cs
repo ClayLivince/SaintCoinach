@@ -1,12 +1,11 @@
-﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics {
-    public class ModelAttribute {
-        private static Dictionary<string, uint> MaskMap = new Dictionary<string, uint> {
+namespace SaintCoinach.Graphics
+{
+    public class ModelAttribute
+    {
+        private static Dictionary<string, uint> MaskMap = new Dictionary<string, uint>
+        {
             // TODO: Not actually confirmed that these are all correct.
             // tv_* seen on equipment > top
             { "atr_tv_a", 1 << 0 },
@@ -19,7 +18,6 @@ namespace SaintCoinach.Graphics {
             { "atr_tv_h", 1 << 7 },
             { "atr_tv_i", 1 << 8 },
             { "atr_tv_j", 1 << 9 },
-
             // mv_* seen on equipment > met
             { "atr_mv_a", 1 << 0 },
             { "atr_mv_b", 1 << 1 },
@@ -31,7 +29,6 @@ namespace SaintCoinach.Graphics {
             { "atr_mv_h", 1 << 7 },
             { "atr_mv_i", 1 << 8 },
             { "atr_mv_j", 1 << 9 },
-
             // bv_* seen on * > body
             { "atr_bv_a", 1 << 0 },
             { "atr_bv_b", 1 << 1 },
@@ -43,7 +40,6 @@ namespace SaintCoinach.Graphics {
             { "atr_bv_h", 1 << 7 },
             { "atr_bv_i", 1 << 8 },
             { "atr_bv_j", 1 << 9 },
-
             // gv_* (probably) on equipment > glv
             { "atr_gv_a", 1 << 0 },
             { "atr_gv_b", 1 << 1 },
@@ -55,7 +51,6 @@ namespace SaintCoinach.Graphics {
             { "atr_gv_h", 1 << 7 },
             { "atr_gv_i", 1 << 8 },
             { "atr_gv_j", 1 << 9 },
-
             // dv_* (probably) on equipment > dwn
             { "atr_dv_a", 1 << 0 },
             { "atr_dv_b", 1 << 1 },
@@ -67,7 +62,6 @@ namespace SaintCoinach.Graphics {
             { "atr_dv_h", 1 << 7 },
             { "atr_dv_i", 1 << 8 },
             { "atr_dv_j", 1 << 9 },
-            
             // sv_* (probably) on equipment > sho
             { "atr_sv_a", 1 << 0 },
             { "atr_sv_b", 1 << 1 },
@@ -89,7 +83,8 @@ namespace SaintCoinach.Graphics {
         #endregion
 
         #region Constructor
-        public ModelAttribute(ModelDefinition definition, int index) {
+        public ModelAttribute(ModelDefinition definition, int index)
+        {
             this.Definition = definition;
             this.Index = index;
             this.Name = definition.AttributeNames[index];

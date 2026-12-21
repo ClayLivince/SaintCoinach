@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace SaintCoinach.Graphics {
-    public enum VertexDataType : byte {
+namespace SaintCoinach.Graphics
+{
+    public enum VertexDataType : byte
+    {
         Single3 = 0x02,
         Single4 = 0x03,
         UInt = 0x05,

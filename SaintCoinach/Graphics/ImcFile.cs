@@ -1,56 +1,85 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics {
-    public class ImcFile {
-        #region Fields
-        private Dictionary<byte, ImcPart> _Parts = new Dictionary<byte, ImcPart>();
-        #endregion
+namespace SaintCoinach.Graphics;
 
-        #region Properties
-        public IO.File SourceFile { get; private set; }
-        public IEnumerable<ImcPart> Parts { get { return _Parts.Values; } }
-        public short PartsMask { get; private set; }
-        public short Count { get; private set; }
-        #endregion
+public sealed class ImcFile
+{
+    #region Properties
 
-        #region Constructor
-        public ImcFile(IO.File sourceFile) {
-            this.SourceFile = sourceFile;
+    public ushort VariantCount { get; }
+    public ushort PartMask { get; }
+    public IReadOnlyList<ImcVariant> Entries { get; }
+    public IReadOnlyList<ImcPart> Parts { get; }
+    public int TrailingBytes { get; }
+    public bool MatchesHeader =>
+        TrailingBytes == 0
+        && Entries.Count
+            == (VariantCount + 1) * System.Numerics.BitOperations.PopCount((uint)PartMask);
 
-            var buffer = SourceFile.GetData();
-            if (buffer.Length < 4) throw new System.IO.InvalidDataException("Truncated IMC header");
-            this.Count = BitConverter.ToInt16(buffer, 0);
-            this.PartsMask  = BitConverter.ToInt16(buffer, 2);
+    #endregion
 
-            int slots = System.Numerics.BitOperations.PopCount((uint)(ushort)PartsMask);
-            if (Count < 0 || 6 * slots * (Count + 1) > buffer.Length - 4)
-                throw new System.IO.InvalidDataException("Invalid IMC variant count");
-            var offset = 4;
-            for (byte bit = 0; bit < 16; ++bit) {
-                var match = 1 << bit;
-                if ((PartsMask & match) == match)
-                    _Parts.Add(bit, new ImcPart(buffer, bit, ref offset));
-            }
+    public ImcFile(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < 4)
+            throw new InvalidDataException("Truncated IMC header");
+        VariantCount = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+        PartMask = BinaryPrimitives.ReadUInt16LittleEndian(bytes[2..]);
+        var parts = new List<ImcPart>();
+        for (byte bit = 0; bit < 16; bit++)
+            if ((PartMask & (1 << bit)) != 0)
+                parts.Add(new ImcPart(bit));
 
-            var rem = Count;
-            while (--rem >= 0) {
-                foreach (var part in _Parts.Values)
-                    part._Variants.Add(buffer.ToStructure<ImcVariant>(ref offset));
-            }
+        // A partial final row must not invalidate the preceding complete entries.
+        var entries = new ImcVariant[(bytes.Length - 4) / 6];
+        TrailingBytes = (bytes.Length - 4) % 6;
+        for (int j = 0; j < entries.Length; j++)
+        {
+            var row = bytes.Slice(4 + 6 * j, 6);
+            entries[j] = new ImcVariant
+            {
+                MaterialId = row[0],
+                DecalId = row[1],
+                PartVisibilityMask = BinaryPrimitives.ReadUInt16LittleEndian(row[2..]),
+                VfxId = row[4],
+                MaterialAnimationFlags = row[5],
+            };
+            if (parts.Count != 0)
+                parts[j % parts.Count]._Variants.Add(entries[j]);
         }
-        #endregion
-
-        #region Get
-        public ImcVariant GetVariant(int index) {
-            return Parts.First().Variants[index];
-        }
-        public ImcVariant GetVariant(byte partKey, int index) {
-            return _Parts[partKey].Variants[index];
-        }
-        #endregion
+        Parts = parts.Where(part => part._Variants.Count != 0).ToArray();
+        Entries = Array.AsReadOnly(entries);
     }
+
+    public ImcVariant? Entry(int part, int variant)
+    {
+        if ((uint)part >= 16 || (PartMask & (1 << part)) == 0)
+            return null;
+        int slot = System.Numerics.BitOperations.PopCount((uint)(PartMask & ((1 << part) - 1)));
+        if (slot >= Parts.Count)
+            return null;
+        var variants = Parts[slot].Variants;
+        return (uint)variant < variants.Count ? variants[variant] : null;
+    }
+
+    public IO.File SourceFile { get; }
+    public short PartsMask => unchecked((short)PartMask);
+    public short Count => unchecked((short)VariantCount);
+
+    public ImcFile(IO.File sourceFile)
+        : this(sourceFile.GetData()) => SourceFile = sourceFile;
+
+    public static ImcFile Read(ReadOnlySpan<byte> data) => new(data);
+
+    public ImcVariant GetVariant(int index) => GetVariant(Parts.First().Bit, index);
+
+    public ImcVariant GetVariant(byte partKey, int index) =>
+        Entry(partKey, index)
+        ?? throw new ArgumentOutOfRangeException(
+            nameof(index),
+            $"No IMC entry at part {partKey}, variant {index}"
+        );
 }

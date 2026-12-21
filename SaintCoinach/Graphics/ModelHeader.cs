@@ -1,20 +1,32 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics {
-    [StructLayout(LayoutKind.Sequential)]
-    public struct ModelHeader {
-        public short MeshOffset;
-        public short MeshCount;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 0x14)]
-        public ushort[] Unknown1;
-        public int VertexDataSize;
-        public int IndexDataSize;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 0x04)]
-        public ushort[] Unknown2;
-    }
+namespace SaintCoinach.Graphics;
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+public struct ModelHeader
+{
+    #region Fields
+
+    public ushort MeshOffset;
+    public ushort MeshCount;
+    public float ModelLodRange;
+    public float TextureLodRange;
+    public ushort WaterOffset;
+    public ushort WaterCount;
+    public ushort ShadowOffset;
+    public ushort ShadowCount;
+    public ushort TerrainShadowOffset;
+    public ushort TerrainShadowCount;
+    public ushort VerticalFogOffset;
+    public ushort VerticalFogCount;
+    public uint EdgeGeometrySize;
+    public uint EdgeGeometryDataOffset;
+    public uint PolygonCount;
+    public uint UnidentifiedAt28;
+    public int VertexDataSize;
+    public int IndexDataSize;
+    public uint VertexDataOffset;
+    public uint IndexDataOffset;
+
+    #endregion
 }

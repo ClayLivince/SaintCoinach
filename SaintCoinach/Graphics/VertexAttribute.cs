@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace SaintCoinach.Graphics {
-    public enum VertexAttribute : byte {
+namespace SaintCoinach.Graphics
+{
+    public enum VertexAttribute : byte
+    {
         Position = 0x00,
         BlendWeights = 0x01,
         BlendIndices = 0x02,

@@ -1,28 +1,39 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics {
+namespace SaintCoinach.Graphics
+{
     [StructLayout(LayoutKind.Sequential)]
-    public struct ImcVariant {
-        public short Variant;   // TODO: Only lower 8 bits are for v####, upper 8 bits unknown
-        public ushort PartVisibilityMask;
-        public byte Unknown3;
-        public byte Unknown4;
+    public struct ImcVariant
+    {
+        #region Fields
 
-        public static readonly ImcVariant Default = new ImcVariant {
-            Variant = 1,
+        public byte MaterialId;
+        public byte DecalId;
+        public ushort PartVisibilityMask;
+        public byte VfxId;
+        public byte MaterialAnimationFlags;
+
+        #endregion
+
+        #region Properties
+
+        public readonly ushort AttributeMask => (ushort)(PartVisibilityMask & 1023);
+        public readonly byte SoundId => (byte)(PartVisibilityMask >> 10);
+        public readonly byte MaterialAnimationId => (byte)(MaterialAnimationFlags & 15);
+
+        #endregion
+
+        public static readonly ImcVariant Default = new ImcVariant
+        {
+            MaterialId = 1,
             PartVisibilityMask = 0x03FF,
-            Unknown3 = 0x00,
-            Unknown4 = 0x00
+            VfxId = 0x00,
+            MaterialAnimationFlags = 0x00,
         };
-        public static implicit operator ModelVariantIdentifier(ImcVariant imcVariant) {
-            return new ModelVariantIdentifier {
-                ImcVariant = imcVariant
-            };
+
+        public static implicit operator ModelVariantIdentifier(ImcVariant imcVariant)
+        {
+            return new ModelVariantIdentifier { ImcVariant = imcVariant };
         }
     }
 }

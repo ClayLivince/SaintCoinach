@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace SaintCoinach.Graphics {
-    public class TransformedModel {
+namespace SaintCoinach.Graphics
+{
+    public class TransformedModel
+    {
         #region Properties
         public Vector3 Translation { get; private set; }
         public Vector3 Rotation { get; private set; }
@@ -14,7 +10,13 @@ namespace SaintCoinach.Graphics {
         #endregion
 
         #region Constructor
-        public TransformedModel(ModelDefinition model, Vector3 translation, Vector3 rotation, Vector3 scale) {
+        public TransformedModel(
+            ModelDefinition model,
+            Vector3 translation,
+            Vector3 rotation,
+            Vector3 scale
+        )
+        {
             this.Model = model;
             this.Translation = translation;
             this.Rotation = rotation;
