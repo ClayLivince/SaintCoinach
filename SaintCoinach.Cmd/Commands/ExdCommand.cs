@@ -12,12 +12,32 @@ namespace SaintCoinach.Cmd.Commands {
         private readonly CommandContext _context;
 
         public ExdCommand(CommandContext context)
-            : base("exd", "Export all data (default), or only specific data files, seperated by spaces.") {
+            : base("exd", "Export all or selected sheets: exd [json [--lines|--indent|--compact]] [sheet ...].") {
             _context = context;
         }
 
         public override async Task InvokeAsync(string[] paramList) {
-            const string CsvFileFormat = "exd/{0}.csv";
+            JsonLayout? layout = null;
+            if (paramList.Length > 0 && paramList[0].Equals("json", StringComparison.OrdinalIgnoreCase)) {
+                layout = JsonLayout.Lines;
+                var sheets = new List<string>();
+                foreach (var arg in paramList.Skip(1)) {
+                    switch (arg.ToLowerInvariant()) {
+                        case "--lines": layout = JsonLayout.Lines; break;
+                        case "--indent": layout = JsonLayout.Indent; break;
+                        case "--compact": layout = JsonLayout.Compact; break;
+                        default:
+                            if (arg.StartsWith("-")) {
+                                OutputError($"Unknown JSON option {arg}. Use --lines, --indent or --compact.");
+                                return;
+                            }
+                            sheets.Add(arg);
+                            break;
+                    }
+                }
+                paramList = sheets.ToArray();
+            }
+            var extension = layout.HasValue ? ".json" : ".csv";
 
             IEnumerable<string> filesToExport;
 
@@ -29,14 +49,17 @@ namespace SaintCoinach.Cmd.Commands {
             var successCount = 0;
             var failCount = 0;
             foreach (var name in filesToExport) {
-                var target = new FileInfo(Path.Combine(_context.GameVersion, string.Format(CsvFileFormat, name)));
+                var target = new FileInfo(Path.Combine(_context.GameVersion, "exd", name + extension));
                 try {
                     var sheet = _context.GameData.Reader.GetHeader(name);
 
                     if (!target.Directory.Exists)
                         target.Directory.Create();
 
-                    ExdHelper.SaveAsCsv(_context, sheet, Ex.Language.None, target.FullName, false);
+                    if (layout.HasValue)
+                        ExdHelper.SaveAsJson(_context, sheet, target.FullName, layout.Value);
+                    else
+                        ExdHelper.SaveAsCsv(_context, sheet, Ex.Language.None, target.FullName, false);
 
                     ++successCount;
                 } catch (Exception e) {

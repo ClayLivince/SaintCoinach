@@ -201,9 +201,30 @@ Repeat `--game` for additional clients. Omit `--lang` on a `read` command to see
 | --- | --- |
 | `lang` | Show or change the selected language |
 | `exd`, `allexd`, `exdheader` | Export named sheet data or headers |
+| `exd json` | Export structured JSON arrays, one record per line by default |
 | `rawexd`, `allrawexd`, `sql` | Export physical values or SQL |
 | `raw`, `image`, `ui`, `uiHD` | Extract files, images and icons |
 | `bgm`, `scd`, `maps`, `furn_mdl_tex` | Export audio, maps or furniture assets |
+
+### Export JSON
+
+In the interactive console, use `exd json` for all sheets or add sheet names to select a subset.
+Each sheet goes to `<game-version>/exd/<sheet>.json` in the current working directory.
+Plain `exd` still exports CSV. From PowerShell, quote each complete console command.
+
+```powershell
+& $cli $game global "exd json Item Action" "exit"
+& $cli $game global "exd json --indent Map" "exit"
+& $cli $game global "exd json --compact SpecialShop" "exit"
+```
+
+Each file is a UTF-8 JSON array. The default (`--lines`) puts each record on its own line
+with the array brackets on separate lines. Use `--indent` for nested indentation or
+`--compact` for a single line. All three preserve the same data.
+
+Records include `$row` and, for subrows, `$subrow`. Groups and repeated fields become
+objects and arrays. Links retain their raw IDs. Unnamed columns use `Column` followed by
+the zero-based column index.
 
 ## Project history and licenses
 
