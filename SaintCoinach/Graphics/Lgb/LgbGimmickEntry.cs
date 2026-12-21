@@ -1,15 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics.Lgb {
-    public class LgbGimmickEntry : ILgbEntry {
+namespace SaintCoinach.Graphics.Lgb
+{
+    public class LgbGimmickEntry : ILgbEntry
+    {
         #region Struct
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeaderData {
+        public struct HeaderData
+        {
+            #region Fields
+
             public LgbEntryType Type;
             public uint GimmickId;
             public int NameOffset;
@@ -17,13 +17,17 @@ namespace SaintCoinach.Graphics.Lgb {
             public Vector3 Rotation;
             public Vector3 Scale;
             public int GimmickFileOffset;
+            public Inspection.DoorState InitialDoorState;
 
-            // + 100 bytes of unknowns
+            #endregion
         }
         #endregion
 
         #region Properties
-        LgbEntryType ILgbEntry.Type { get { return Header.Type; } }
+        LgbEntryType ILgbEntry.Type
+        {
+            get { return Header.Type; }
+        }
         public HeaderData Header { get; private set; }
         public string AssetPath { get; }
         public string Name { get; private set; }
@@ -31,9 +35,10 @@ namespace SaintCoinach.Graphics.Lgb {
         #endregion
 
         #region Constructor
-        public LgbGimmickEntry(IO.PackCollection packs, byte[] buffer, int offset) {
+        public LgbGimmickEntry(IO.PackCollection packs, byte[] buffer, int offset)
+        {
             this.Header = buffer.ToStructure<HeaderData>(offset);
-            
+
             this.Name = buffer.ReadString(offset + Header.NameOffset);
 
             AssetPath = buffer.ReadString(offset + Header.GimmickFileOffset);

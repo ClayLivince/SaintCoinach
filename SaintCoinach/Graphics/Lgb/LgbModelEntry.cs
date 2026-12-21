@@ -1,18 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics.Lgb {
-    public class LgbModelEntry : ILgbEntry {
+namespace SaintCoinach.Graphics.Lgb
+{
+    public class LgbModelEntry : ILgbEntry
+    {
         #region Struct
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeaderData {
+        public struct HeaderData
+        {
+            #region Fields
+
             public LgbEntryType Type;
-            public uint Unknown2;
+            public uint InstanceId;
             public int NameOffset;
             public Vector3 Translation;
             public Vector3 Rotation;
@@ -25,11 +26,16 @@ namespace SaintCoinach.Graphics.Lgb {
             public int Unknown7;
             public int Unknown8;
             public int Unknown9;
+
+            #endregion
         }
         #endregion
 
         #region Properties
-        LgbEntryType ILgbEntry.Type { get { return Header.Type; } }
+        LgbEntryType ILgbEntry.Type
+        {
+            get { return Header.Type; }
+        }
         public HeaderData Header { get; private set; }
         public string Name { get; private set; }
         public string ModelFilePath { get; private set; }
@@ -39,20 +45,28 @@ namespace SaintCoinach.Graphics.Lgb {
         #endregion
 
         #region Constructor
-        public LgbModelEntry(IO.PackCollection packs, byte[] buffer, int offset) {
+        public LgbModelEntry(IO.PackCollection packs, byte[] buffer, int offset)
+        {
             this.Header = buffer.ToStructure<HeaderData>(offset);
             this.Name = buffer.ReadString(offset + Header.NameOffset);
 
             ModelFilePath = buffer.ReadString(offset + Header.ModelFileOffset);
             CollisionFilePath = buffer.ReadString(offset + Header.CollisionFileOffset);
 
-            if (!string.IsNullOrWhiteSpace(ModelFilePath)) {
+            if (!string.IsNullOrWhiteSpace(ModelFilePath))
+            {
                 SaintCoinach.IO.File mdlFile;
                 if (packs.TryGetFile(ModelFilePath, out mdlFile))
-                    this.Model = new TransformedModel(((Graphics.ModelFile)mdlFile).GetModelDefinition(), Header.Translation, Header.Rotation, Header.Scale);
+                    this.Model = new TransformedModel(
+                        ((Graphics.ModelFile)mdlFile).GetModelDefinition(),
+                        Header.Translation,
+                        Header.Rotation,
+                        Header.Scale
+                    );
             }
-            
-            if (!string.IsNullOrWhiteSpace(CollisionFilePath)) {
+
+            if (!string.IsNullOrWhiteSpace(CollisionFilePath))
+            {
                 try
                 {
                     SaintCoinach.IO.File pcbFile;

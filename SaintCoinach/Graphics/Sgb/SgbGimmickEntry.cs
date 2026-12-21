@@ -1,16 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics.Sgb {
-
-    public class SgbGimmickEntry : ISgbGroupEntry {
+namespace SaintCoinach.Graphics.Sgb
+{
+    public class SgbGimmickEntry : ISgbGroupEntry
+    {
         #region Struct
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeaderData {
+        public struct HeaderData
+        {
+            #region Fields
+
             public SgbGroupEntryType Type;
             public uint GimmickId;
             public int NameOffset;
@@ -18,13 +18,18 @@ namespace SaintCoinach.Graphics.Sgb {
             public Vector3 Rotation;
             public Vector3 Scale;
             public int GimmickFileOffset;
-            public int CollisionFileOffset;
+            public Inspection.DoorState InitialDoorState;
+
+            #endregion
             // SgbGimmickEntry size is around 152 bytes?
         }
         #endregion
 
         #region Properties
-        SgbGroupEntryType ISgbGroupEntry.Type { get { return Header.Type; } }
+        SgbGroupEntryType ISgbGroupEntry.Type
+        {
+            get { return Header.Type; }
+        }
         public HeaderData Header { get; private set; }
         public string Name { get; private set; }
         readonly Lazy<SgbFile> child;
@@ -32,13 +37,18 @@ namespace SaintCoinach.Graphics.Sgb {
         #endregion
 
         #region Constructor
-        public SgbGimmickEntry(IO.PackCollection packs, byte[] buffer, int offset) {
+        public SgbGimmickEntry(IO.PackCollection packs, byte[] buffer, int offset)
+        {
             this.Header = buffer.ToStructure<HeaderData>(offset);
             this.Name = buffer.ReadString(offset + Header.NameOffset);
 
             var sgbFileName = buffer.ReadString(offset + Header.GimmickFileOffset);
-            child = new Lazy<SgbFile>(() => !string.IsNullOrWhiteSpace(sgbFileName) &&
-                packs.TryGetFile(sgbFileName, out var file) ? new SgbFile(file) : null);
+            child = new Lazy<SgbFile>(() =>
+                !string.IsNullOrWhiteSpace(sgbFileName)
+                && packs.TryGetFile(sgbFileName, out var file)
+                    ? new SgbFile(file)
+                    : null
+            );
         }
         #endregion
     }

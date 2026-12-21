@@ -1,21 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics.Lgb {
-    public class LgbFateRangeEntry : ILgbEntry {
+namespace SaintCoinach.Graphics.Lgb
+{
+    public class LgbFateRangeEntry : ILgbEntry
+    {
         #region Struct
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeaderData {
+        public struct HeaderData
+        {
+            #region Fields
+
             public LgbEntryType Type;
-            public uint UnknownId;             // This ID is Level
+            public uint InstanceId; // This ID is Level
             public int NameOffset;
             public Vector3 Translation;
             public Vector3 Rotation;
             public Vector3 Scale;
+
+            #endregion
             // 24 bytes of unknowns
         }
         #endregion
@@ -27,10 +29,10 @@ namespace SaintCoinach.Graphics.Lgb {
         #endregion
 
         #region Constructor
-        public LgbFateRangeEntry(IO.PackCollection packs, byte[] buffer, int offset) {
+        public LgbFateRangeEntry(IO.PackCollection packs, byte[] buffer, int offset)
+        {
             this.Header = buffer.ToStructure<HeaderData>(offset);
         }
         #endregion
-
     }
 }

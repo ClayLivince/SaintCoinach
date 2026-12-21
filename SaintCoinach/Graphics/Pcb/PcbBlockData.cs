@@ -1,17 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace SaintCoinach.Graphics.Pcb
+{
+    public class PcbBlockData
+    {
+        public struct VertexI16
+        {
+            #region Fields
 
-namespace SaintCoinach.Graphics.Pcb {
-    public class PcbBlockData {
-        public struct VertexI16 {
             ushort X;
             ushort Y;
             ushort Z;
+
+            #endregion
         };
-        public struct IndexData {
+
+        public struct IndexData
+        {
+            #region Fields
+
             byte Index1;
             byte Index2;
             byte Index3;
@@ -24,10 +29,16 @@ namespace SaintCoinach.Graphics.Pcb {
             byte Unknown7;
             byte Unknown8;
             byte Unknown9;
+
+            #endregion
         };
+
+        #region Fields
 
         public Vector3[] Vertices;
         public VertexI16[] VerticesI16;
         public IndexData[] Indices;
+
+        #endregion
     }
 }

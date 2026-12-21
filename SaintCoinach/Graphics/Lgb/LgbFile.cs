@@ -1,24 +1,27 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics.Lgb {
-    public class LgbFile {
+namespace SaintCoinach.Graphics.Lgb
+{
+    public class LgbFile
+    {
         #region Struct
         [StructLayout(LayoutKind.Sequential)]
-        public struct HeaderData {
-            public uint Magic1;     // LGB1
+        public struct HeaderData
+        {
+            #region Fields
+
+            public uint Magic1; // LGB1
             public uint FileSize;
-            public uint Unknown1;   // SectionCount
-            public uint Magic2;     // LGP1
-            public uint Unknown2;   // SectionSize
-            public uint Unknown3;   // ID
-            public uint Unknown4;   // SectionName
-            public uint Unknown5;   // Offset To Layer
+            public uint SectionCount;
+            public uint Magic2; // LGP1
+            public uint SectionSize;
+            public int GroupId;
+            public int NameOffset;
+            public int LayerTableOffset;
             public int GroupCount;
+
+            #endregion
         }
         #endregion
 
@@ -29,7 +32,8 @@ namespace SaintCoinach.Graphics.Lgb {
         #endregion
 
         #region Constructor
-        public LgbFile(IO.File file) {
+        public LgbFile(IO.File file)
+        {
             this.File = file;
 
             Build();
@@ -37,20 +41,15 @@ namespace SaintCoinach.Graphics.Lgb {
         #endregion
 
         #region Build
-        private void Build() {
+        private void Build()
+        {
             var buffer = File.GetData();
-
-            var baseOffset = 0;
-
-            this.Header = buffer.ToStructure<HeaderData>(ref baseOffset);
-            if (Header.Magic1 != 0x3142474C || Header.Magic2 != 0x3150474C)     // LGB1 & LGP1
-                throw new System.IO.InvalidDataException();
-
-            Groups = new LgbGroup[Header.GroupCount];
-            for (int i = 0; i < Header.GroupCount; ++i) {
-                var groupOffset = baseOffset + BitConverter.ToInt32(buffer, baseOffset + i * 4);
-                Groups[i] = new LgbGroup(this, buffer, groupOffset);
-            }
+            var layout = Inspection.LayoutFile.Read(buffer);
+            Header =
+                layout.LayerGroupHeader
+                ?? throw new System.IO.InvalidDataException("Expected LGB1");
+            var layers = layout.Groups[0].Layers;
+            Groups = Array.ConvertAll(layers, layer => new LgbGroup(this, buffer, layer));
         }
         #endregion
     }
