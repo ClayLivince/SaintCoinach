@@ -39,7 +39,7 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
                 _CurrentModel = model.ReadDefinition();
                 _CurrentVariant = model.Variant;
                 RenderFromOppositeSide = eq.ItemUICategory?.RowId is 1 or 10;
-                CurrentBoundingBox = _CurrentModel.BoundingBoxes.Value2.Scale(1.35f);    // Not sure what the first one is for, but some are very strange.
+                CurrentBoundingBox = _CurrentModel.BoundingBoxes.Model.Scale(1.35f);
 
                 if (_StainEnumerator == null)
                     _IsCurrentStained = false;

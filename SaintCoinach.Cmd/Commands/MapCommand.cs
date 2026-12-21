@@ -38,10 +38,10 @@ namespace SaintCoinach.Cmd.Commands {
             }
 
             var c = 0;
-            var allMaps = _context.Tables.Map
+            var allMaps = _context.GameData.GetSheet<Xiv.Map>()
                 .Where(m => m.PlaceName != null);
             if (wikiFileNames) {
-                allMaps = _context.Tables.Map;
+                allMaps = _context.GameData.GetSheet<Xiv.Map>();
             }
             var maxLen = allMaps.Count();
             int i = 1;

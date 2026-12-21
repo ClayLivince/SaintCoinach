@@ -28,15 +28,15 @@ namespace SaintCoinach.Cmd.Commands {
             IEnumerable<string> filesToExport;
 
             if (paramList.Length == 0)
-                filesToExport = _context.GameData.AvailableSheets;
+                filesToExport = _context.GameData.Reader.AvailableSheets;
             else
-                filesToExport = paramList.Select(_ => _context.GameData.FixName(_));
+                filesToExport = paramList.Select(_ => _context.GameData.Reader.FixName(_));
 
             var successCount = 0;
             var failCount = 0;
             foreach (var name in filesToExport) {
-                var sheet = _context.GameData.GetSheet(name);
-                foreach(var lang in _context.GameData.GetInstalledLanguages(name)) {
+                var sheet = _context.GameData.Reader.GetHeader(name);
+                foreach(var lang in _context.GameData.Reader.GetInstalledLanguages(name)) {
                     var code = lang.GetCode();
                     if (code.Length > 0)
                         code = "." + code;

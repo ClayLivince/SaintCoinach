@@ -20,13 +20,13 @@ namespace SaintCoinach.Cmd.Commands {
         #pragma warning disable CS1998
         public override async Task InvokeAsync(string[] paramList) {
             var headers = new List<SheetHeader>();
-            foreach (var name in _context.GameData.AvailableSheets) {
+            foreach (var name in _context.GameData.Reader.AvailableSheets) {
                 var header = new SheetHeader() { Name = name, Columns = new List<SheetColumn>() };
                 headers.Add(header);
 
-                var sheet = _context.GameData.GetSheet(name);
+                var sheet = _context.GameData.Reader.GetHeader(name);
                 var names = _context.ColumnNames(name);
-                foreach (var column in sheet.Header.Columns) {
+                foreach (var column in sheet.Columns) {
                     header.Columns.Add(new SheetColumn() {
                         Name = names.GetValueOrDefault(column.Index),
                         Type = column.Reader.Type.Name

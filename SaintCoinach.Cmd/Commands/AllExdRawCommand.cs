@@ -45,9 +45,9 @@ namespace SaintCoinach.Cmd.Commands
 
             // Gather files to export, may be split by params.
             if (paramList.Length == 0)
-                filesToExport = _context.GameData.AvailableSheets;
+                filesToExport = _context.GameData.Reader.AvailableSheets;
             else
-                filesToExport = paramList.Select(_ => _context.GameData.FixName(_));
+                filesToExport = paramList.Select(_ => _context.GameData.Reader.FixName(_));
 
             // Action counts
             var successCount = 0;
@@ -59,10 +59,10 @@ namespace SaintCoinach.Cmd.Commands
             foreach (var name in filesToExport)
             {
                 currentCount++;
-                var sheet = _context.GameData.GetSheet(name);
+                var sheet = _context.GameData.Reader.GetHeader(name);
 
                 // Loop through all available languages
-                foreach (var lang in _context.GameData.GetInstalledLanguages(name))
+                foreach (var lang in _context.GameData.Reader.GetInstalledLanguages(name))
                 {
                     var code = lang.GetCode();
                     if (code.Length > 0)

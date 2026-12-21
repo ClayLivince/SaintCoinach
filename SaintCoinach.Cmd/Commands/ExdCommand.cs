@@ -22,16 +22,16 @@ namespace SaintCoinach.Cmd.Commands {
             IEnumerable<string> filesToExport;
 
             if (paramList.Length == 0)
-                filesToExport = _context.GameData.AvailableSheets;
+                filesToExport = _context.GameData.Reader.AvailableSheets;
             else
-                filesToExport = paramList.Select(_ => _context.GameData.FixName(_));
+                filesToExport = paramList.Select(_ => _context.GameData.Reader.FixName(_));
 
             var successCount = 0;
             var failCount = 0;
             foreach (var name in filesToExport) {
                 var target = new FileInfo(Path.Combine(_context.GameVersion, string.Format(CsvFileFormat, name)));
                 try {
-                    var sheet = _context.GameData.GetSheet(name);
+                    var sheet = _context.GameData.Reader.GetHeader(name);
 
                     if (!target.Directory.Exists)
                         target.Directory.Create();

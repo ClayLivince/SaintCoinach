@@ -17,7 +17,7 @@ namespace SaintCoinach.Cmd.Commands {
         }
 
         public override async Task InvokeAsync(string[] paramList) {
-            var bgms = _context.Tables.BGM;
+            var bgms = _context.GameData.GetSheet<Xiv.BGM>();
             string[] searchStrings;
 
             if (paramList.Length == 0)
@@ -50,8 +50,8 @@ namespace SaintCoinach.Cmd.Commands {
             Output($"Background Music Exported. Processing Orchestrion.", Tharga.Console.Entities.OutputLevel.Information);
 
             try {
-                var orchestrion = _context.Tables.Orchestrion;
-                var orchestrionPath = _context.Tables.OrchestrionPath;
+                var orchestrion = _context.GameData.GetSheet<Xiv.Orchestrion>();
+                var orchestrionPath = _context.GameData.GetSheet<Xiv.OrchestrionPath>();
                 foreach (var orchestrionInfo in orchestrion) {
                     var filePath = "";
                     try {

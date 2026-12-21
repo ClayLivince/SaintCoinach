@@ -104,7 +104,7 @@ namespace SaintCoinach.Graphics.Viewer.Interop
                 string m = path.Substring(path.IndexOf("_m") + 2, 4);
                 string b = path.Substring(path.IndexOf("_m") + 7, 4);
 
-                Material mat = new Material(material, packs.GetFile(String.Format(format, m, b, variant.Variant, path)), variant);
+                Material mat = new Material(material, packs.GetFile(String.Format(format, m, b, variant.MaterialId, path)), variant);
                 foreach (var tex in mat.TexturesFiles)
                 {
                     string texFile = tex.Path.Substring(tex.Path.LastIndexOf('/')).Replace(".tex", ".png");

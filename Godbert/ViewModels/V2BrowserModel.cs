@@ -10,7 +10,7 @@ namespace Godbert.ViewModels;
 
 public sealed class V2BrowserModel : ObservableBase, IDisposable
 {
-    private DefinitionGame game;
+    private SaintCoinach.ARealmReversed game;
     private int generation, request;
     private Language language;
     private string filter = "";
@@ -114,7 +114,7 @@ public sealed class V2BrowserModel : ObservableBase, IDisposable
         OnPropertyChanged(nameof(Status));
         try {
             var next = await Task.Run(() => {
-                var result = new DefinitionGame(directory, Language.None, clients);
+                var result = new SaintCoinach.ARealmReversed(directory, Language.None, clients);
                 try {
                     foreach (var source in result.Languages.GroupBy(result.ClientPath))
                         result.CheckLayouts(source.First());
@@ -153,7 +153,7 @@ public sealed class V2BrowserModel : ObservableBase, IDisposable
         OnPropertyChanged(nameof(RowStatus));
         try {
             var result = await Task.Run(() => {
-                var sheet = current.GetSheet(check.Sheet, lang);
+                var sheet = current.GameData.In(lang).GetDefinedSheet(check.Sheet);
                 var parts = key.Split('.');
                 if (parts.Length > 2 || (!sheet.HasSubrows && parts.Length != 1))
                     throw new FormatException("Enter a RowId or RowId.SubRowId.");

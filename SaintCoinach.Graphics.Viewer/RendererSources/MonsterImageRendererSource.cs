@@ -25,7 +25,7 @@ namespace SaintCoinach.Graphics.Viewer.RendererSources {
                     var variant = result.Variant;
                     CurrentComponent = new Content.ContentModel(_Engine, variant, model);
                     CurrentTargetFile = new System.IO.FileInfo(System.IO.Path.Combine("Renders", "Monsters", modelIdentifier));
-                    CurrentBoundingBox = model.BoundingBoxes.Value2.Scale(1.3f);
+                    CurrentBoundingBox = model.BoundingBoxes.Model.Scale(1.3f);
                 } catch (InvalidOperationException) {
                     // Can't find this model def, move to the next.
                     continue;

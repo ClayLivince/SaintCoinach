@@ -24,10 +24,10 @@ namespace SaintCoinach.Cmd {
                 args = args.Skip(2).ToArray();
             }
 
-            var lang = version switch {
+            var lang = version.ToLowerInvariant() switch {
                 "cn" => Ex.Language.ChineseSimplified,
                 "tc" => Ex.Language.TraditionalChinese,
-                "ko" or "kr" => Ex.Language.Korean,
+                "ko" => Ex.Language.Korean,
                 _ => Ex.Language.English
             };
 
@@ -39,7 +39,7 @@ namespace SaintCoinach.Cmd {
                 return;
             }
 
-            using var game = new Definitions.DefinitionGame(Ex.Language.None, new Definitions.GameClient(dataPath));
+            using var game = new ARealmReversed(Ex.Language.None, new Ex.GameClient(dataPath));
             if (!game.Languages.Contains(lang)) lang = game.DefaultLanguage;
             var context = new CommandContext(game, lang);
             Console.WriteLine($"Game {context.GameVersion}, {lang}, definitions {game.DefinitionSource}.");

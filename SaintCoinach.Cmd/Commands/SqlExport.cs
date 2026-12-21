@@ -64,12 +64,12 @@ namespace SaintCoinach.Cmd.Commands
 
         public override async Task InvokeAsync(string[] paramList)
         {
-            var excel = _context.GameData;
+            var excel = _context.GameData.Reader;
             IEnumerable<string> tables = paramList.Length == 0 ? excel.AvailableSheets : paramList.Select(excel.FixName);
             using var output = new StreamWriter("schema.sql", false, new UTF8Encoding(false));
             foreach (var name in tables)
             {
-                var sheet = excel.GetSheet(name, _context.Language);
+                var sheet = _context.GameData.GetRawSheet(name);
                 var names = _context.ColumnNames(name);
                 var table = name.Replace("/", "_").Replace("`", "``");
                 var columns = sheet.Header.Columns.ToArray();

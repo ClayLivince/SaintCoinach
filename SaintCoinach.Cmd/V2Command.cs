@@ -16,7 +16,7 @@ internal static class V2Command
         SaintCoinach.Cmd read <sheet> <id[.sub]> <field> --game <client>
         SaintCoinach.Cmd csv <sheet> --game <client> [--out <new-file>]
         SaintCoinach.Cmd shop <id> --game <client> [--details]
-        Repeat --game for multiple clients. Optional --lang en|ja|fr|de|chs|ko|tc and --defs <directory>.
+        Repeat --game for multiple clients. Optional --lang en|ja|fr|de|chs|tc|ko and --defs <directory>.
         Use --repo <Git URL, local repo or bundle> [--offline] [--pin release/<batch>|<commit>] instead of --defs.
         check prints physical client signatures and the selected commits. --details includes per-sheet origins.
         read shows every installed language unless --lang is supplied. CSV exports named fields as raw values.
@@ -60,18 +60,29 @@ internal static class V2Command
             bool useGit = explicitRepo || (string.IsNullOrWhiteSpace(defs) && !string.IsNullOrWhiteSpace(repo));
             if (!useGit && (offline || args.Contains("--pin"))) throw new ArgumentException("--offline and --pin require a repository.");
             using var game = useGit
-                ? DefinitionGame.Open(new ReleaseOptions(repo, pin, offline), language, clients.ToArray())
-                : new DefinitionGame(defs, language, clients.ToArray());
+                ? ARealmReversed.Open(new ReleaseOptions(repo, pin, offline), language, clients.ToArray())
+                : new ARealmReversed(defs, language, clients.ToArray());
             if (useGit) Console.Error.WriteLine(game.DefinitionSource);
             foreach (var warning in game.ReleaseWarnings) Console.Error.WriteLine(warning);
-            IEnumerable<Language> requested = language == Language.None ? game.Languages : new[] { language };
+            var requested = game.Clients
+                .SelectMany(client => client.Languages
+                    .Where(l => language == Language.None || l == language)
+                    .Select(client.In))
+                .ToArray();
+            string Label(ExCollection view) => requested.Count(v => v.Language == view.Language) == 1
+                ? view.Language.ToString()
+                : $"{view.Language} [{view.Client.Path}]";
+            if (parameters[0] is "csv" or "shop" && requested.Count(v => v.Language == game.DefaultLanguage) > 1)
+                throw new ArgumentException("Multiple clients provide the selected language. Specify one --game for this command.");
             switch (parameters.ToArray()) {
                 case ["check"]:
                     bool ok = true;
-                    foreach (var route in requested.GroupBy(game.ClientPath)) {
-                        var checks = game.CheckLayouts(route.First());
-                        Console.WriteLine($"{route.Key} ({string.Join(", ", route)}) — {Summary(checks)}");
-                        Console.WriteLine($"EXH {game.LayoutSignature(route.First())}");
+                    foreach (var route in requested.GroupBy(view => view.Client)) {
+                        var client = route.Key;
+                        var checks = client.CheckLayouts();
+                        Console.WriteLine($"{client.Path} ({string.Join(", ", route.Select(view => view.Language))}) — {Summary(checks)}");
+                        Console.WriteLine($"Client {client.Edition} {client.Build}");
+                        Console.WriteLine($"EXH {client.LayoutSignature}");
                         foreach (var group in checks.Where(c => c.Compatible).GroupBy(c => c.ReleaseCommit))
                             Console.WriteLine($"  {group.Key ?? (useGit ? "embedded" : game.DefinitionSource)}: {group.Count()} sheets");
                         if (details)
@@ -91,14 +102,17 @@ internal static class V2Command
                     int id = int.Parse(parts[0], CultureInfo.InvariantCulture);
                     int? sub = parts.Length == 2 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : null;
                     bool complete = true;
-                    foreach (var lang in requested) {
-                        var check = game.CheckSheet(sheetName, lang);
-                        if (!check.Compatible) {
+                    foreach (var view in requested) {
+                        var lang = Label(view);
+                        var check = view.CheckSheet(sheetName);
+                        if (!view.CanReadSheet(sheetName)) {
                             Console.Error.WriteLine($"{lang}\t{sheetName} {check.Status} {check.Difference?.Summary}");
                             complete = false;
                             continue;
                         }
-                        var sheet = game.GetSheet(sheetName, lang);
+                        var sheet = view.GetDefinedSheet(sheetName);
+                        if (sheet.IsInferred)
+                            Console.Error.WriteLine($"{lang}\t{sheetName}: inferred column mapping.");
                         if (!sheet.TryGetRow(id, out var row, sub) || !sheet.Fields.Contains(field) || (sheet.HasSubrows && sub == null)) {
                             Console.Error.WriteLine($"{lang}\tMissing row, subrow or field {sheetName}#{key}.{field}");
                             complete = false;
@@ -111,7 +125,7 @@ internal static class V2Command
                     }
                     return complete ? 0 : 1;
                 case ["shop", var shopId]:
-                    var shop = game.SpecialShops[int.Parse(shopId, CultureInfo.InvariantCulture)];
+                    var shop = game.GameData.GetSheet<Xiv.SpecialShop>()[int.Parse(shopId, CultureInfo.InvariantCulture)];
                     foreach (var offer in shop.Offers) {
                         foreach (var reward in offer.Rewards)
                             if (reward.Item is { } item)
@@ -122,7 +136,9 @@ internal static class V2Command
                     }
                     return 0;
                 case ["csv", var table]:
-                    var data = game.GetSheet(table);
+                    var data = game.GameData.GetDefinedSheet(table);
+                    if (data.IsInferred)
+                        Console.Error.WriteLine($"{table}: exporting inferred column names.");
                     if (output == null) Export(data, Console.Out);
                     else {
                         using var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write);

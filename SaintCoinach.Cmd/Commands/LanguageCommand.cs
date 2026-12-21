@@ -20,7 +20,7 @@ namespace SaintCoinach.Cmd.Commands {
 
         public override async Task InvokeAsync(string[] paramList) {
             if (paramList.Length == 0) {
-                OutputInformation($"Current language: {_context.GameData.ActiveLanguage}");
+                OutputInformation($"Current language: {_context.Language}");
                 return;
             }
             var param = paramList[0].Trim();
@@ -35,7 +35,7 @@ namespace SaintCoinach.Cmd.Commands {
                 OutputError($"Language not installed: {newLang}");
                 return;
             }
-            _context.GameData.ActiveLanguage = newLang;
+            _context.SetLanguage(newLang);
         }
     }
 }

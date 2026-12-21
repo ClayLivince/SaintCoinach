@@ -27,9 +27,9 @@ namespace SaintCoinach.Cmd.Commands {
         /// <param name="paramList">List of parameters being used in this function</param>
         /// <return name="result">A boolean indicating if the process failed or not.</return>
         public override async Task InvokeAsync(string[] paramList) {
-            var indoor = _context.Tables.HousingFurniture.Where(f => f.Item is { RowId: > 0 })
+            var indoor = _context.GameData.GetSheet<Xiv.HousingFurniture>().Where(f => f.Item is { RowId: > 0 })
                 .Select(f => f.ScenePath);
-            var outdoor = _context.Tables.HousingYardObject.Where(f => f.Item is { RowId: > 0 })
+            var outdoor = _context.GameData.GetSheet<Xiv.HousingYardObject>().Where(f => f.Item is { RowId: > 0 })
                 .Select(f => f.ScenePath);
             var successCount = 0;
             var failCount = 0;
