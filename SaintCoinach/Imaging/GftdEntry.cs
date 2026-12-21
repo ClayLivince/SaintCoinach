@@ -1,14 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Imaging {
+namespace SaintCoinach.Imaging
+{
     // TODO: Come up with a better name for this.
     [StructLayout(LayoutKind.Sequential)]
-    public struct GftdEntry {
+    public struct GftdEntry
+    {
+        #region Fields
+
         public short Id;
         public short X;
         public short Y;
@@ -17,5 +16,7 @@ namespace SaintCoinach.Imaging {
         public short Unknown1;
         public short Unknown2;
         public short Unknown3;
+
+        #endregion
     }
 }

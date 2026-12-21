@@ -1,6 +1,21 @@
-﻿namespace SaintCoinach.Imaging {
-    public enum ImageFormat {
+﻿namespace SaintCoinach.Imaging
+{
+    public enum ImageFormat
+    {
         Unknown = 0,
+        R8Unorm = 0x1132,
+        R8Uint = 0x1133,
+        R16Uint = 0x1140,
+        R32Uint = 0x1150,
+        Rg8Unorm = 0x1240,
+        R16Float = 0x2140,
+        R32Float = 0x2150,
+        Rg32Float = 0x2260,
+        Null = 0x5100,
+        BC6H = 0x6330,
+        R16Unorm = 0x7140,
+        Rg16Unorm = 0x7250,
+        R32G8 = 0x8250,
         R16G16F = 0x2250,
         A16R16G16B16Float = 0x2460,
         A32R32G32B32Float = 0x2470,
