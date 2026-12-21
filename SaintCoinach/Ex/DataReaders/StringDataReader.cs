@@ -44,14 +44,16 @@ namespace SaintCoinach.Ex.DataReaders {
         }
 
         internal static ReadOnlySpan<byte> GetBytes(byte[] buffer, Column col, IDataRow row) {
-            int limit = row switch {
-                Variant1.DataRow single => single.Offset + single.Length,
-                Variant2.SubRow { ParentRow: Variant2.DataRow group } => group.Offset + group.Length,
+            int size = row.Sheet.Header.FixedSizeDataLength;
+            var (start, limit) = row switch {
+                Variant1.DataRow single => (single.Offset + size, single.Offset + single.Length),
+                // Subrows share one string pool after all subrow IDs and fixed-size records.
+                Variant2.SubRow { ParentRow: Variant2.DataRow group } =>
+                    (group.Offset + (sizeof(ushort) + size) * group.SubRowCount, group.Offset + group.Length),
                 Variant2.DataRow => throw new InvalidOperationException("Select a subrow before reading a string."),
                 _ => throw new NotSupportedException($"Unknown row type {row.GetType()}.")
             };
             int relative = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(buffer.AsSpan(GetFieldOffset(col, row)));
-            int start = row.Offset + row.Sheet.Header.FixedSizeDataLength;
             if (relative < 0 || relative >= limit - start)
                 throw new System.IO.InvalidDataException($"{row.Sheet.Name}#{row.Key} column {col.Index}: string offset {relative} outside row.");
             var bytes = buffer.AsSpan(start + relative, limit - start - relative);
