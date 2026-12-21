@@ -1,149 +1,210 @@
-# Saint Coinach
+# SaintCoinach V2
 
-A .NET library written in C# for extracting game assets and reading game assets from **Final Fantasy XIV**, now with support for including the Libra Eorzea database.
+SaintCoinach reads **Final Fantasy XIV** data directly from a local game installation. Use the .NET 10 library to follow links between sheets, compare regional clients or inspect files inside SqPack archives. The command-line tool can read a single field or export a sheet without writing C#.
 
-## Functionality 
-### Fully implemented
+For a desktop browser with maps, audio playback and 3D previews, see [Godbert V2](https://github.com/ClayLivince/SaintCoinach.Godbert). This guide covers the `v2/core` branch of the library.
 
-* Extraction of files from the game's SqPack files based on their friendly name (or by Int32 identifiers, if preferred).
-* Conversion of the game's textures to `System.Drawing.Image` objects.
-* Parsing and reading from the game's data files (`*.exh` and `*.exd`).
-* Decoding of OGG files stored in the game's pack files (some of the `*.scd`).
-* OO-representation of the most important game data.
-* Self-updating of the mapping between game data and their OO-representation, in case things move around inside the game's files betwen patches.
+| Goal | Start here |
+| --- | --- |
+| Look up an item or export a table | [SaintCoinach.Cmd](#saintcoinachcmd) |
+| Build an application with strongly typed game data | [Read sheets](#read-sheets) |
+| Compare translations or regional releases | [Select an installation](#select-an-installation) and [merge rows](#merge-rows-across-clients) |
+| Investigate a layout change after a patch | [Definition selection](#definition-selection) |
+| Find textures referenced by a UI layout | [Inspect client files](#inspect-client-files) |
 
-### Partially implemented
+## Build
 
-* Decoding of the string format used by the game. Will return a good string for most queries, but more advanced things like conditional texts are not supported.
-* Parsing of model data works for *most* models but is still incomplete.
-* Inclusion and parsing of data from the Libra Eorzea application.
+Use the .NET 10 SDK or a compatible newer SDK with .NET 10 targeting support. The full solution includes a Windows graphics viewer. For the library alone, build `SaintCoinach/SaintCoinach.csproj`.
 
-### To-do
+The [SaintCoinach.Definitions](SaintCoinach.Definitions/SaintCoinach.Definitions.csproj) project in this repository reads definitions and matches sheet layouts. The [JSON data](https://github.com/ClayLivince/SaintCoinach.Definitions/tree/v2) lives in the `definitions` submodule. A recursive clone checks out the revision pinned by SaintCoinach. You can build without a separate `SaintCoinach.Schema` checkout.
 
-* Support for audio formats other than OGG.
-
-
-## Usage
-
-### Set-up
-
-**Note:** When building an application using this library make sure to include a copy of [`SaintCoinach/SaintCoinach.History.zip`](/SaintCoinach/SaintCoinach.History.zip) in the application's directory. This should be done automatically if the project is included in the solution and referenced from there.
-
-All important data is exposed by the class `SaintCoinach.ARealmReversed`, so setting up access to it is fairly straightforward.
-
-The following is an example using the game's default installation path and English as default language:
-
-```C#
-const string GameDirectory = @"C:\Program Files (x86)\SquareEnix\FINAL FANTASY XIV - A Realm Reborn";
-var realm = new SaintCoinach.ARealmReversed(GameDirectory, SaintCoinach.Ex.Language.English);
+```powershell
+git clone --branch v2/core --recurse-submodules https://github.com/ClayLivince/SaintCoinach.git SaintCoinach.V2
+cd SaintCoinach.V2
+dotnet build SaintCoinach.sln -c Release
+dotnet ./CoreChecks/bin/Release/net10.0/CoreChecks.dll
 ```
 
-It's that simple. It is recommended, however, to check if the game has been updated since the last time, which is accomplished like this, in this example including the detection of data changes:
+For an existing checkout, run `git submodule update --init --recursive` before building and whenever a pull changes the pinned revision.
 
-```C#
-if (!realm.IsCurrentVersion) {
-    const bool IncludeDataChanges = true;
-    var updateReport = realm.Update(IncludeDataChanges);
+The build reads `definitions/Definitions`, generates the C# types in `SaintCoinach.Xiv` and embeds the sheet definitions and layouts. To build against another local set, pass `-p:DefinitionRoot="D:\src\SaintCoinach.Definitions\Definitions"` to MSBuild.
+
+Reference `SaintCoinach/SaintCoinach.csproj` from your application. If you copy build outputs manually, keep the `config` directory and runtime dependencies alongside the library. The default CoreChecks run uses fixtures. To exercise asset readers against a local installation, append `--assets "C:\Games\FINAL FANTASY XIV Online\game\sqpack"` to the last command.
+
+## Read sheets
+
+`ARealmReversed` owns the clients and their packs. Use `GameData` for the default language and keep the realm open while reading rows or following links. Replace the sample path and language with ones available on your machine.
+
+```csharp
+using System;
+using System.Linq;
+using SaintCoinach;
+using SaintCoinach.Ex;
+using SaintCoinach.Xiv;
+using Action = SaintCoinach.Xiv.Action;
+
+using var realm = new ARealmReversed(@"C:\Games\FINAL FANTASY XIV Online", Language.English);
+var data = realm.GameData;
+var item = data.GetSheet<Item>()[4729];
+var action = data.GetSheet<Action>()[9];
+var entry = data.GetSubrowSheet<GilShopItem>().First();
+
+Console.WriteLine($"{item.Name} · {action.Name} · {entry.RowId}.{entry.SubId}");
+```
+
+The alias distinguishes the generated `Action` row from `System.Action`. Generated rows, subrows and nested field groups inherit `SaintCoinach.Ex.TypedRecord`. A row's `GameData` selects the same client and language as its sheet. For a subrow sheet, use `sheet[id]` to enumerate a group or `sheet[id, subId]` to read one entry.
+
+```csharp
+var japanese = data.In(Language.Japanese);
+var japaneseItem = japanese.GetSheet<Item>()[4729];
+Console.WriteLine(japaneseItem.Name);
+```
+
+Generated text fields expose `LocalizedText`, including descriptions, array elements, subrows and nested fields. Use `item.Name.ToString()` for the current language, or select a language directly with `.En`, `.Ja`, `.Fr`, `.De`, `.Chs`, `.Tc` or `.Ko`. These are aliases for the full language properties. For example, `status.Description.Ja` returns the same string as `status.Description.Japanese`. When a client, row or field may be unavailable, use `item.Name.TryGet(Language.Korean, out var text)`. Use `ko` for Korean on the command line.
+
+Cross-client lookups use the same sheet, row ID, subrow ID and logical field path. Each client resolves that path against its own layout. For example, `item.Name.En` reads only the name from the English client. Use `data.In(Language.English).GetSheet<Item>().TryGetRow(item.RowId, out var englishItem)` to check the entire English row, including its icon and numeric fields.
+
+A readable field can contain an empty string. `TryGet` returns `true` in that case and `false` for a missing language, incompatible sheet, missing row or missing target field. A direct language property throws if the target row is absent. No other language is substituted. For a display label, choose a fallback explicitly.
+
+```csharp
+var label = item.Name.TryGet(Language.English, out var en) && !string.IsNullOrWhiteSpace(en)
+    ? en
+    : item.Name.ToString();
+```
+
+Language views can be used concurrently. The selected client must provide the requested language. For multiple installations, pass a default language and one `GameClient` per installation to the realm constructor. `realm.Tables.Item` shares the cached sheet returned by `realm.GameData.GetSheet<Item>()`.
+
+| Task | API |
+| --- | --- |
+| Read a generated row | `data.GetSheet<Item>()[id]` |
+| Check availability before reading | `data.CanReadSheet<Item>()` or `data.TryGetSheet<Item>()` |
+| Inspect the layout match | `data.CheckSheet<Item>()` |
+| Resolve a name supplied by a browser or export command | `data.GetDefinedSheet(name)` |
+| Read physical columns without a definition | `data.GetRawSheet<Item>()` or `data.GetRawSheet(name)` |
+| Open files from the selected client | `data.Packs` |
+
+### Select an installation
+
+`realm.Clients` exposes each opened installation in input order. Each owns its own packs, layout bindings and cached language views, including when two copies have the same build and language. `realm.DefaultClient` is the first installation providing the requested default language. With `Language.None`, the realm prefers English when available.
+
+The following examples use `cnPath` and `globalPath` for the installation directories of the Chinese and global clients. Set these strings to your own paths.
+
+```csharp
+using var clients = new ARealmReversed(
+    Language.ChineseSimplified,
+    new GameClient(cnPath),
+    new GameClient(globalPath)
+);
+var china = clients.GetClient(ClientEdition.China);
+var global = clients.GetClient(ClientEdition.Global);
+var enData = global.In(Language.English);
+var selectedQuest = china.GameData.GetSheet<Quest>()[67080];
+
+if (selectedQuest.TryIn(enData, out var other))
+    Console.WriteLine(other.Name.ToString());
+
+var japaneseQuest = selectedQuest.In(global.In(Language.Japanese));
+var englishName = selectedQuest.Name[enData];
+```
+
+- `client.In(language)` is restricted to that installation. `row.In(targetData)` transfers the whole record, including linked rows. `TryIn` tests whether the target row and path exist. An empty placeholder row still exists.
+- `row.In(language)`, `data.In(language)` and text aliases prefer the current installation. If it lacks that language, they use the unique matching installation. An ambiguous cross-client request throws `InvalidOperationException` or returns `false` from `TryGet`. Use an explicit view in that case.
+- `GetClient(edition)` requires a unique match. Select a specific entry from `Clients` by input position or `Path` for multiple installations of the same edition. `Build` may be empty or shared by multiple installations.
+- Edition detection uses installation markers and the shipped EXD languages before applying any caller language filter. Custom or incomplete installations can be ambiguous. Override the hint with `new GameClient(path) { Edition = ClientEdition.Global }`. The edition never determines cache identity.
+
+### Merge rows across clients
+
+Use `GetMergedSheet<T>()` to export all populated rows once, including regional quests and rows that only exist in a newer installation. The entries are the same generated types returned by `GetSheet<T>()`. Use `GetMergedSubrowSheet<T>()` for groups keyed by row ID and subrow ID.
+
+```csharp
+var quests = clients.GetMergedSheet<Quest>();
+foreach (var quest in quests)
+{
+    Console.WriteLine($"{quest.RowId} {quest.Name} ({quest.GameData.Client.Edition})");
+    foreach (var localized in quest.Localizations)
+        Console.WriteLine($"{localized.GameData.Language.GetCode()} {localized.Name}");
+}
+
+var entries = clients.GetMergedSubrowSheet<GilShopItem>()[262144];
+foreach (var skipped in quests.SkippedClients)
+    Console.WriteLine($"{skipped.Key.Path} ({skipped.Value})");
+```
+
+The union uses the actual keys in sorted order. The default installation and its preferred language have priority. If that row is missing or empty, the first populated view in installation order supplies the entire row. Links, rewards and NPCs stay on that view. Each realm caches merged sheets and their row selections. Ordinary sheets still expose the original rows, including placeholders.
+
+- `quest.Localizations` yields one populated row per language. `quest.Variants` yields one per installation. `AvailableLanguages` and `AvailableClients` list the corresponding keys. For overlapping languages the first populated view wins. Explicit `quest.In(client.In(language))` can still examine a physical placeholder.
+- A language shortcut such as `quest.Name.En` returns an empty string on a merged row when that language has no populated row. `TryGet` distinguishes this case from a readable empty field. `quest.Name.Translations` maps language codes such as `chs` and `ko` to nonblank strings. Ordinary rows retain strict language access.
+- A quest with a script ID but no name is retained. Item placeholders require an empty name, no icon and no UI category. The generic rule only drops text-bearing rows with empty text and zero values in every other physical column. Numeric-only rows are preserved.
+- Merged views include installations with a usable partial mapping. `InferredClients` lists those installations, `Checks` preserves the original layout diagnostics, and `SkippedClients` lists excluded installations such as benchmarks and unreadable sheets. If no installation can supply the sheet, the request fails.
+
+### Definition selection
+
+When an exact layout is unavailable, the reader uses the available V2 layout snapshots to align columns by default. Only same-type, one-to-one matches within the same row variant are bound. Inference cannot establish that two columns have identical meaning. An absent table, an unknown definition, or a missing usable snapshot cannot supply a typed row. Raw access remains available for installed sheets.
+
+```csharp
+foreach (var variant in clients.GetMergedSheet<Quest>()[65537].Variants)
+{
+    Console.WriteLine($"{variant.GameData.Client.Edition} {variant.Name} {variant.IsInferred}");
+    if (variant.HasField(nameof(Quest.Festival)))
+        Console.WriteLine(variant.FestivalId);
 }
 ```
 
-`ARealmReversed.Update()` can also take one additional parameter of type `IProgress<UpdateProgress>` to which progress is reported. The returned `UpdateReport` contains a list of changes that were detected during the update.
+`CheckSheet<T>()` and the CLI `check` command report exact compatibility. Use `CanReadSheet<T>()` to test readability, `IsInferred` on a sheet or row to identify a partial mapping, and `HasField` before accessing a field that might be missing. To require exact layouts, set `new GameClient(path) { AllowInferredColumns = false }`. An explicitly pinned definition release always requires exact matches.
 
-### Accessing data
+By default each installation resolves the layout version for its own EXH fingerprint. Separate local V2 definition sets can also be used in the same realm.
 
-Game files can be access directly through `ARealmReversed.Packs`, game data can be accessed through `ARealmReversed.GameData`.
+```csharp
+using var versions = ARealmReversed.OpenLocal(null, Language.ChineseSimplified,
+    new GameClient(cnPath),
+    new GameClient(tcPath) { DefinitionDirectory = tcDefinitions });
+```
 
-#### Game Data (`XivCollection`)
+Here `tcPath` points to the Traditional Chinese client and `tcDefinitions` to its local `Definitions` folder. `DefinitionDirectory` takes precedence over the realm's definition source, including release selection. Its `config/xiv.json` is used when present, otherwise the realm rules apply. Check `client.DefinitionSource` for the selected directory. Generated properties share the same public types across compatible layouts. Check `selectedQuest.HasField(nameof(Quest.IssuerStart))` before reading `selectedQuest.IssuerStartId` on older layouts. Missing link fields throw `KeyNotFoundException` so they remain distinct from a stored zero.
 
-Specific collections can be retrieved using the `GetSheet<T>()` method.
-**Note:** This only works for objects whose game data files have the same name as the class. This applies for most classes directly inside the `SaintCoinach.Xiv` namespace, so there should be no need to worry about it in most cases.
+The standard constructor uses embedded definitions by default. `SAINTCOINACH_DEFINITIONS` selects a local directory. When no directory is set, `SAINTCOINACH_DEFINITION_REPO` and the optional `SAINTCOINACH_DEFINITION_PIN` select a release source. Use `ARealmReversed.OpenLocal(null, Language.English, new GameClient(path))` for embedded definitions independent of process settings, or pass an explicit directory in place of `null`. Use `ARealmReversed.Open` with `ReleaseOptions` for explicit release selection.
 
-Special cases are exposed as properties:
+## Inspect client files
 
-* `BNpcs`: This collection contains objects of type `BNpc` that include data of both `BNpcBase` and `BNpcName`. *Note:* Only available when Libra Eorzea data is available.
-* `ENpcs`: This collection contains objects of type `ENpc` that include data of both `ENpcBase` and `ENpcResident`.
-* `EquipSlots`: There is no actual data for specific equipment slots in the game data, but having access to them makes things more convenient, so they're available here.
-* `Items`: This collection combines both `EventItem` and `Item`.
-* `Shops`: This collection contains all types of shops.
+Use a game-relative path with forward slashes. For example, this reads the UI layout for the server information bar and lists its resource references without opening every linked file. It reuses the `data` view from [Read sheets](#read-sheets).
 
-The following is a simple example that outputs the name and colour of all `Stain` objects to the console:
-
-```C#
-var stains = realm.GameData.GetSheet<SaintCoinach.Xiv.Stain>();
-
-foreach(var stain in stains) {
-    Console.WriteLine("#{0}: {1} is {2}", stain.Key, stain.Name, stain.Color);
+```csharp
+const string path = "ui/uld/dtr.uld";
+if (data.Packs.TryGetFile(path, out var file))
+{
+    var layout = SaintCoinach.Inspection.AssetInspector.Describe(
+        path, file.GetData(), System.Threading.CancellationToken.None);
+    foreach (var resource in layout.RelatedFiles)
+        Console.WriteLine(resource);
 }
 ```
 
-## Notes
+`Describe` returns a tree of inspection nodes and a list of related files. The library also contains readers for textures, SCD audio, models, materials, animations, effects, territory layouts and cutscenes. Godbert uses these readers to build interactive previews.
 
-### State of documentation
+## SaintCoinach.Cmd
 
-Only `SaintCoinach` contains documentation, and even that only in some places (anything directly in the `SaintCoinach` namespace as well as some things in `SaintCoinach.Xiv.*`), everything else is virtually void of documentation.
+From the repository root on Windows, run the following commands after a Release build. Choose a language your client supports and a new filename for CSV output.
 
-There should, however, be enough documentation available to know how to use the library for game data, but figuring out the internal workings might prove difficult.
-
-### SaintCoinach.Cmd
-
-The project `SaintCoinach.Cmd` is a very basic console application that can be used to extract various assets.
-The following commands are currently supported:
-
-* `lang`: Displays or changes the language used for data files. Valid arguments are `Japanese`, `English`, `German`, `French`. If no argument is supplied the currently used language is shown.
-* Raw file:
-  * `raw`: Exports a file from the game assets without any conversions. The argument should be the friendly name of the file.
-  * `rawexd` Export all data (default), or only specific data files, seperated by spaces. No post-processing is applied to values. 
-* `image`: Exports a file from the game assets as a PNG-image. The argument should be the friendly name of the image file.
-* UI Icons:
-  * `ui`: Exports one or multiple UI icons as PNG-images. The argument can either be the number of a single UI icon, or the first and last number for a range of icons seperated by a space. Valid numbers are in the interval [0, 999999].
-  * `uihd`: As above, but HD icons
-* Game Sheets:
-  * `exd`: Exports all or a specified number of game data sheets as CSV-files. Arguments can either be empty to export all files, or a list of sheet names seperated by whitespace.
-  * `allexd`: As `exd`, but including all languages
-  * `allrawexd`: As `exd`, all languages, No post-processing is applied to values.
-  * `exdheader`: Export all data headers.                              
-  * `rawexd`: Exports all or a specified number of game data sheets as CSV-files without post-processing applied. Arguments can either be empty to export all files, or a list of sheet names seperated by whitespace.
-* `bgm`: Exports all sound files referenced in the BGM sheet as OGG-files.
-* `maps`: Export all map images. 
-* `furn_mdl_tex`: Export all MDL Furniture/Yard files.
-* `sql`: Exports the EXD data as SQL schema and associated imports.
-
-#### SaintCoinach.Cmd Setup
-
-To run SaintCoinach.Cmd, you will need to configure where the game install can be found. Either by sending it as an argument when you launch it, e.g:
-
-```powerscript
-.\SaintCoinach.Cmd.exe "C:\Steam\steamapps\common\FINAL FANTASY XIV Online"
+```powershell
+$game = "C:\Games\FINAL FANTASY XIV Online"
+$cli = ".\SaintCoinach.Cmd\bin\Release\net10.0\SaintCoinach.Cmd.exe"
+& $cli read Item 4729 Name --game $game --lang en
+& $cli read Action 9 Name --game $game --lang en
+& $cli check --game $game --details
+& $cli csv Item --game $game --out Item.csv
+& $cli shop 1769473 --game $game
 ```
 
-or update the application settings `SaintCoinach.Cmd.dll.config` to set the data path:
+Repeat `--game` for additional clients. Omit `--lang` on a `read` command to see all available translations. Use `& $cli --help` for language, directory and release options. To start the interactive console, run `& $cli $game global`. The other client selectors are `cn`, `ko` and `tc`.
 
-```xml
-<SaintCoinach.Cmd.Properties.Settings>
-  <setting name="DataPath" serializeAs="String">
-    <value>C:\Steam\steamapps\common\FINAL FANTASY XIV Online</value>
-  </setting>
-</SaintCoinach.Cmd.Properties.Settings>
-```
+| Interactive commands | Operation |
+| --- | --- |
+| `lang` | Show or change the selected language |
+| `exd`, `allexd`, `exdheader` | Export named sheet data or headers |
+| `rawexd`, `allrawexd`, `sql` | Export physical values or SQL |
+| `raw`, `image`, `ui`, `uiHD` | Extract files, images and icons |
+| `bgm`, `scd`, `maps`, `furn_mdl_tex` | Export audio, maps or furniture assets |
 
+## Project history and licenses
 
-# Godbert
-
-Godbert is a simple application to display game data and 3D models from **Final Fantasy XIV** using the above-mentioned library.
-
-## Functionality 
-### Fully implemented
-
-* Display of game data/text.
-* Rendering of equipment, including ability to dye (if the item supports it.)
-* Rendering of monsters.
-* Rendering of demi-humans (non-playable races with exchangable equipment.)
-
-### Partially implemented
-
-* Rendering of the game's areas. Only static and completely passive objects are displayed at the moment, anything that's more complex is not included.
-
-### To-Do
-
-* Add more things to show.
-* Store active language in config.
+This branch builds on [SaintCoinach](https://github.com/xivapi/SaintCoinach). The desktop application now lives in the separate [Godbert repository](https://github.com/ClayLivince/SaintCoinach.Godbert). See [LICENSE](LICENSE) for the library license and [third-party notices](SaintCoinach/licenses) for bundled components.
