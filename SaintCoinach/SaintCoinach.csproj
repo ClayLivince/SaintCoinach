@@ -45,7 +45,14 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <None Update="licenses/XIViewer.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="licenses/ironworks.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="licenses/VFXEditor.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- NLayer 1.16.0 netstandard2.0 and VGAudio rebuilt for net10.0 with lib/Build-VGAudio.ps1. -->
+    <Reference Include="NLayer" HintPath="lib/NLayer.dll" Private="true" />
+    <Reference Include="VGAudio" HintPath="lib/VGAudio.dll" Private="true" />
+    <None Update="licenses/NLayer.txt;licenses/VGAudio.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="lib/x64/ScLua.exe" Link="ScLua.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="NVorbis" Version="0.10.5" GeneratePathProperty="true" />
     <None Include="$(PkgNVorbis)/LICENSE" Link="licenses/NVorbis.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(PkgNVorbis)/LICENSE')" />
     <PackageReference Include="BCnEncoder.Net" Version="2.2.1" />
