@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.IO {
-    public class Index2File : IIndexFile {
+namespace SaintCoinach.IO
+{
+    public class Index2File : IIndexFile
+    {
         #region Properties
 
         public PackIdentifier PackId { get; private set; }
@@ -20,10 +17,11 @@ namespace SaintCoinach.IO {
         public byte DatFile { get; private set; }
 
         #endregion
-        
+
         #region Constructor
 
-        public Index2File(PackIdentifier packId, BinaryReader reader) {
+        public Index2File(PackIdentifier packId, BinaryReader reader)
+        {
             PackId = packId;
             FileKey = reader.ReadUInt32();
 
@@ -34,15 +32,20 @@ namespace SaintCoinach.IO {
 
         #region IEquatable<IIndexFile> Members
 
-        public override int GetHashCode() {
+        public override int GetHashCode()
+        {
             return (int)(((DatFile << 24) | PackId.GetHashCode()) ^ Offset);
         }
-        public override bool Equals(object obj) {
+
+        public override bool Equals(object obj)
+        {
             if (obj is IIndexFile)
                 return Equals((IIndexFile)obj);
             return false;
         }
-        public bool Equals(IIndexFile other) {
+
+        public bool Equals(IIndexFile other)
+        {
             return other.PackId.Equals(this.PackId)
                 && other.DatFile == this.DatFile
                 && other.Offset == this.Offset;

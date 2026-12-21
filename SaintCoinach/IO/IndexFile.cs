@@ -1,10 +1,12 @@
 ﻿using System.IO;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     File entry inside an index file.
     /// </summary>
-    public class IndexFile : IIndexFile {
+    public class IndexFile : IIndexFile
+    {
         #region Properties
 
         public PackIdentifier PackId { get; private set; }
@@ -22,7 +24,8 @@ namespace SaintCoinach.IO {
 
         #region Constructors
 
-        public IndexFile(PackIdentifier packId, BinaryReader reader) {
+        public IndexFile(PackIdentifier packId, BinaryReader reader)
+        {
             PackId = packId;
             FileKey = reader.ReadUInt32();
             DirectoryKey = reader.ReadUInt32();
@@ -36,15 +39,20 @@ namespace SaintCoinach.IO {
 
         #region IEquatable<IIndexFile> Members
 
-        public override int GetHashCode() {
+        public override int GetHashCode()
+        {
             return (int)(((DatFile << 24) | PackId.GetHashCode()) ^ Offset);
         }
-        public override bool Equals(object obj) {
+
+        public override bool Equals(object obj)
+        {
             if (obj is IIndexFile)
                 return Equals((IIndexFile)obj);
             return false;
         }
-        public bool Equals(IIndexFile other) {
+
+        public bool Equals(IIndexFile other)
+        {
             return other.PackId.Equals(this.PackId)
                 && other.DatFile == this.DatFile
                 && other.Offset == this.Offset;

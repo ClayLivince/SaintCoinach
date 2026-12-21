@@ -4,13 +4,15 @@ using System.IO;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     using IOFile = System.IO.File;
 
     /// <summary>
     ///     Class for a SqPack.
     /// </summary>
-    public partial class Pack : IEnumerable<File>, IDisposable {
+    public partial class Pack : IEnumerable<File>, IDisposable
+    {
         #region Static
 
         private const string IndexFileFormat = "{0:x2}{1:x2}{2:x2}.win32{3}.index";
@@ -35,14 +37,23 @@ namespace SaintCoinach.IO {
         public PackCollection Collection { get; private set; }
         public DirectoryInfo DataDirectory { get; private set; }
         public IPackSource Source { get; private set; }
+
         // Mode changes affect new cursors only. Existing cursors retain their backing store.
-        public bool KeepInMemory {
-            get { lock (_gate) return _keepInMemory; }
-            set {
-                lock (_gate) {
+        public bool KeepInMemory
+        {
+            get
+            {
+                lock (_gate)
+                    return _keepInMemory;
+            }
+            set
+            {
+                lock (_gate)
+                {
                     ObjectDisposedException.ThrowIf(_disposed, this);
                     _keepInMemory = value;
-                    if (!value) _buffers.Clear();
+                    if (!value)
+                        _buffers.Clear();
                 }
             }
         }
@@ -51,23 +62,35 @@ namespace SaintCoinach.IO {
 
         #region Helpers
 
-        public Stream GetDataStream(byte datFile = 0) {
-            lock (_gate) {
+        public Stream GetDataStream(byte datFile = 0)
+        {
+            lock (_gate)
+            {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (datFile > 7) throw new ArgumentOutOfRangeException(nameof(datFile));
-                if (_keepInMemory) {
-                    if (!_buffers.TryGetValue(datFile, out var bytes)) {
+                if (datFile > 7)
+                    throw new ArgumentOutOfRangeException(nameof(datFile));
+                if (_keepInMemory)
+                {
+                    if (!_buffers.TryGetValue(datFile, out var bytes))
+                    {
                         bytes = IOFile.ReadAllBytes(GetDatPath(datFile));
                         _buffers.Add(datFile, bytes);
                     }
                     return new MemoryStream(bytes, writable: false);
                 }
-                if (!_handles.TryGetValue(datFile, out var source)) {
-                    var handle = IOFile.OpenHandle(GetDatPath(datFile), options: FileOptions.RandomAccess);
-                    try {
+                if (!_handles.TryGetValue(datFile, out var source))
+                {
+                    var handle = IOFile.OpenHandle(
+                        GetDatPath(datFile),
+                        options: FileOptions.RandomAccess
+                    );
+                    try
+                    {
                         source = (handle, RandomAccess.GetLength(handle));
                         _handles.Add(datFile, source);
-                    } catch {
+                    }
+                    catch
+                    {
                         handle.Dispose();
                         throw;
                     }
@@ -77,14 +100,27 @@ namespace SaintCoinach.IO {
         }
 
         private string GetDatPath(byte datFile) =>
-            Path.Combine(DataDirectory.FullName, Id.Expansion,
-                string.Format(DatFileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, datFile, _variant));
+            Path.Combine(
+                archiveDirectory,
+                string.Format(
+                    DatFileFormat,
+                    Id.TypeKey,
+                    Id.ExpansionKey,
+                    Id.Number,
+                    datFile,
+                    _variant
+                )
+            );
 
-        public void Dispose() {
-            lock (_gate) {
-                if (_disposed) return;
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
                 _disposed = true;
-                foreach (var source in _handles.Values) source.Handle.Dispose();
+                foreach (var source in _handles.Values)
+                    source.Handle.Dispose();
                 _handles.Clear();
                 _buffers.Clear();
             }
@@ -92,15 +128,24 @@ namespace SaintCoinach.IO {
 
         #endregion
 
-        public override string ToString() {
-            return string.Format("{0}/{1:x2}{2:x2}{3:x2}", Id.Expansion, Id.TypeKey, Id.ExpansionKey, Id.Number);
+        public override string ToString()
+        {
+            return string.Format(
+                "{0}/{1:x2}{2:x2}{3:x2}",
+                Id.Expansion,
+                Id.TypeKey,
+                Id.ExpansionKey,
+                Id.Number
+            );
         }
-
 
         #region Constructor
 
-        public Pack(string dataPath, PackIdentifier id) : this(null, new DirectoryInfo(dataPath), id) { }
-        public Pack(DirectoryInfo dataDirectory, PackIdentifier id) : this(null, dataDirectory, id) { }
+        public Pack(string dataPath, PackIdentifier id)
+            : this(null, new DirectoryInfo(dataPath), id) { }
+
+        public Pack(DirectoryInfo dataDirectory, PackIdentifier id)
+            : this(null, dataDirectory, id) { }
 
         public Pack(PackCollection collection, string dataPath, PackIdentifier id)
             : this(collection, new DirectoryInfo(dataPath), id) { }
@@ -109,7 +154,20 @@ namespace SaintCoinach.IO {
             : this(collection, dataDirectory, id, false) { }
 
         private readonly string _variant;
-        internal Pack(PackCollection collection, DirectoryInfo dataDirectory, PackIdentifier id, bool dVariant) {
+        private readonly string archiveDirectory;
+
+        private static string ArchiveDirectory(DirectoryInfo root, PackIdentifier id) =>
+            id.ExpansionKey == 0 && PackCollection.HasLooseTables(root.FullName)
+                ? root.FullName
+                : Path.Combine(root.FullName, id.Expansion);
+
+        internal Pack(
+            PackCollection collection,
+            DirectoryInfo dataDirectory,
+            PackIdentifier id,
+            bool dVariant
+        )
+        {
             _variant = dVariant ? ".d" : "";
             if (dataDirectory == null)
                 throw new ArgumentNullException("dataDirectory");
@@ -119,9 +177,16 @@ namespace SaintCoinach.IO {
             Collection = collection;
             DataDirectory = dataDirectory;
             this.Id = id;
+            archiveDirectory = ArchiveDirectory(dataDirectory, id);
 
-            var indexPath = Path.Combine(DataDirectory.FullName, id.Expansion, string.Format(IndexFileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant));
-            var index2Path = Path.Combine(DataDirectory.FullName, id.Expansion, string.Format(Index2FileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant));
+            var indexPath = Path.Combine(
+                archiveDirectory,
+                string.Format(IndexFileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant)
+            );
+            var index2Path = Path.Combine(
+                archiveDirectory,
+                string.Format(Index2FileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant)
+            );
             if (IOFile.Exists(indexPath))
                 Source = new IndexSource(this, new Index(id, indexPath));
             else if (IOFile.Exists(index2Path))
@@ -135,29 +200,53 @@ namespace SaintCoinach.IO {
         #region Fields
 
         public bool DVariant => _variant.Length != 0;
-        internal static bool IsInstalled(DirectoryInfo root, PackIdentifier id, bool variant) {
-            string PathFor(string format) => Path.Combine(root.FullName, id.Expansion,
-                string.Format(format, id.TypeKey, id.ExpansionKey, id.Number, variant ? ".d" : ""));
-            return IOFile.Exists(PathFor(IndexFileFormat)) || IOFile.Exists(PathFor(Index2FileFormat));
+
+        internal static bool IsInstalled(DirectoryInfo root, PackIdentifier id, bool variant)
+        {
+            string PathFor(string format) =>
+                Path.Combine(
+                    ArchiveDirectory(root, id),
+                    string.Format(
+                        format,
+                        id.TypeKey,
+                        id.ExpansionKey,
+                        id.Number,
+                        variant ? ".d" : ""
+                    )
+                );
+            return IOFile.Exists(PathFor(IndexFileFormat))
+                || IOFile.Exists(PathFor(Index2FileFormat));
         }
 
-        public File OpenEntry(uint? folder, uint key) => Source switch {
-            IndexSource index when folder.HasValue => index.GetFile(folder.Value, key),
-            Index2Source full when !folder.HasValue => full.GetFile(key),
-            _ => throw new InvalidDataException("Archive key does not match the index type.")
-        };
+        public File OpenEntry(uint? folder, uint key) =>
+            Source switch
+            {
+                IndexSource index when folder.HasValue => index.GetFile(folder.Value, key),
+                Index2Source full when !folder.HasValue => full.GetFile(key),
+                _ => throw new InvalidDataException("Archive key does not match the index type."),
+            };
 
-        public IEnumerable<(uint? Folder, uint Key, long Offset, byte Dat)> Entries(CancellationToken token) {
-            if (Source is IndexSource index) {
+        public IEnumerable<(uint? Folder, uint Key, long Offset, byte Dat)> Entries(
+            CancellationToken token
+        )
+        {
+            if (Source is IndexSource index)
+            {
                 foreach (var (folder, directory) in index.Index.Directories)
-                    foreach (var (key, file) in directory.Files) {
-                        token.ThrowIfCancellationRequested();
-                        if (!file.IsCollision) yield return (folder, key, file.Offset, file.DatFile);
-                    }
-            } else if (Source is Index2Source full) {
-                foreach (var (key, file) in full.Index.Files) {
+                foreach (var (key, file) in directory.Files)
+                {
                     token.ThrowIfCancellationRequested();
-                    if (!file.IsCollision) yield return (null, key, file.Offset, file.DatFile);
+                    if (!file.IsCollision)
+                        yield return (folder, key, file.Offset, file.DatFile);
+                }
+            }
+            else if (Source is Index2Source full)
+            {
+                foreach (var (key, file) in full.Index.Files)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!file.IsCollision)
+                        yield return (null, key, file.Offset, file.DatFile);
                 }
             }
         }
@@ -170,67 +259,110 @@ namespace SaintCoinach.IO {
         // Keep the secondary index local to its pack, including the .d variant.
         private Index2 _fullIndex;
         private bool _readFullIndex;
-        public bool TryConfirmPath(string path, out IIndexFile entry, out string proof) {
+
+        public bool TryConfirmPath(string path, out IIndexFile entry, out string proof)
+        {
             entry = null;
             proof = null;
             int split = path.LastIndexOf('/');
-            if (split <= 0 || !PackIdentifier.TryGet(path, out var id) || !Id.Equals(id)) return false;
+            if (split <= 0 || !PackIdentifier.TryGet(path, out var id) || !Id.Equals(id))
+                return false;
             IndexFile primary = null;
-            if (Source is IndexSource index &&
-                (!index.Index.Directories.TryGetValue(Hash.Compute(path[..split]), out var dir) ||
-                 !dir.Files.TryGetValue(Hash.Compute(path[(split+1)..]), out primary) || primary.IsCollision))
+            if (
+                Source is IndexSource index
+                && (
+                    !index.Index.Directories.TryGetValue(Hash.Compute(path[..split]), out var dir)
+                    || !dir.Files.TryGetValue(Hash.Compute(path[(split + 1)..]), out primary)
+                    || primary.IsCollision
+                )
+            )
                 return false;
             Index2 full;
-            lock (_gate) {
-                if (!_readFullIndex) {
+            lock (_gate)
+            {
+                if (!_readFullIndex)
+                {
                     _fullIndex = ReadFullIndex();
                     _readFullIndex = true;
                 }
                 full = _fullIndex;
             }
-            if (full != null) {
-                if (!full.Files.TryGetValue(Hash.Compute(path), out var hit) || hit.IsCollision ||
-                    primary != null && (hit.DatFile != primary.DatFile || hit.Offset != primary.Offset)) return false;
+            if (full != null)
+            {
+                if (
+                    !full.Files.TryGetValue(Hash.Compute(path), out var hit)
+                    || hit.IsCollision
+                    || primary != null
+                        && (hit.DatFile != primary.DatFile || hit.Offset != primary.Offset)
+                )
+                    return false;
                 entry = (IIndexFile)primary ?? hit;
                 proof = primary == null ? "index2" : "both";
                 return true;
             }
-            if (primary == null) return false;
+            if (primary == null)
+                return false;
             entry = primary;
             proof = "index";
             return true;
         }
 
-        public string VerifyPath(string path, uint? folder, uint key, byte dat, long offset) {
-            if (!TryConfirmPath(path, out var entry, out var proof) ||
-                folder != (entry as IndexFile)?.DirectoryKey || key != entry.FileKey ||
-                dat != entry.DatFile || offset != entry.Offset)
-                throw new InvalidDataException("The archive indexes do not confirm the selected file.");
+        public string VerifyPath(string path, uint? folder, uint key, byte dat, long offset)
+        {
+            if (
+                !TryConfirmPath(path, out var entry, out var proof)
+                || folder != (entry as IndexFile)?.DirectoryKey
+                || key != entry.FileKey
+                || dat != entry.DatFile
+                || offset != entry.Offset
+            )
+                throw new InvalidDataException(
+                    "The archive indexes do not confirm the selected file."
+                );
             return proof;
         }
 
-        public Index2 ReadFullIndex() {
-            if (Source is Index2Source source) return source.Index;
-            var path = Path.Combine(DataDirectory.FullName, Id.Expansion,
-                string.Format(Index2FileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant));
+        public Index2 ReadFullIndex()
+        {
+            if (Source is Index2Source source)
+                return source.Index;
+            var path = Path.Combine(
+                archiveDirectory,
+                string.Format(Index2FileFormat, Id.TypeKey, Id.ExpansionKey, Id.Number, _variant)
+            );
             return IOFile.Exists(path) ? new Index2(Id, path) : null;
         }
 
-        public bool FileExists(string path) {
-            return Source.FileExists(path);
+        public bool FileExists(string path)
+        {
+            if (!Source.FileExists(path))
+                return false;
+            Collection.Observe(path);
+            return true;
         }
-        public bool TryGetFile(string path, out File value) {
-            return Source.TryGetFile(path, out value);
+
+        public bool TryGetFile(string path, out File value)
+        {
+            if (!Source.TryGetFile(path, out value))
+                return false;
+            Collection.Observe(path);
+            return true;
         }
-        public File GetFile(string path) {
-            return Source.GetFile(path);
+
+        public File GetFile(string path)
+        {
+            var file = Source.GetFile(path);
+            if (file != null)
+                Collection.Observe(path);
+            return file;
         }
 
         #endregion
 
         #region IEnumerable<File> Members
 
-        public IEnumerator<File> GetEnumerator() {
+        public IEnumerator<File> GetEnumerator()
+        {
             return Source.GetEnumerator();
         }
 
@@ -238,7 +370,8 @@ namespace SaintCoinach.IO {
 
         #region IEnumerable Members
 
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() {
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+        {
             return GetEnumerator();
         }
 

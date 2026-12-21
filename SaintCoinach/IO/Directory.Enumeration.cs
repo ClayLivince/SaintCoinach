@@ -1,11 +1,14 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 
-namespace SaintCoinach.IO {
-    partial class Directory : IEnumerable<File> {
+namespace SaintCoinach.IO
+{
+    partial class Directory : IEnumerable<File>
+    {
         #region Enumerator
 
-        private class Enumerator : IEnumerator<File> {
+        private class Enumerator : IEnumerator<File>
+        {
             #region Fields
 
             private readonly Directory _Directory;
@@ -18,7 +21,8 @@ namespace SaintCoinach.IO {
 
             #region Constructor
 
-            public Enumerator(Directory dir) {
+            public Enumerator(Directory dir)
+            {
                 _Directory = dir;
                 _InnerEnumerator = dir.Index.Files.Values.GetEnumerator();
             }
@@ -29,7 +33,10 @@ namespace SaintCoinach.IO {
 
             #region IEnumerator<SqPackDirectory> Members
 
-            public File Current { get { return _Current; } }
+            public File Current
+            {
+                get { return _Current; }
+            }
 
             #endregion
 
@@ -41,9 +48,13 @@ namespace SaintCoinach.IO {
 
             #region IEnumerator Members
 
-            object IEnumerator.Current { get { return Current; } }
+            object IEnumerator.Current
+            {
+                get { return Current; }
+            }
 
-            public bool MoveNext() {
+            public bool MoveNext()
+            {
                 var res = _InnerEnumerator.MoveNext();
                 if (res)
                     _Directory.TryGetFile(_InnerEnumerator.Current.FileKey, out _Current);
@@ -52,7 +63,8 @@ namespace SaintCoinach.IO {
                 return res;
             }
 
-            public void Reset() {
+            public void Reset()
+            {
                 _InnerEnumerator.Reset();
                 _Current = null;
             }
@@ -64,11 +76,13 @@ namespace SaintCoinach.IO {
 
         #region IEnumerable<SqPackFile> Members
 
-        public IEnumerator<File> GetEnumerator() {
+        public IEnumerator<File> GetEnumerator()
+        {
             return new Enumerator(this);
         }
 
-        IEnumerator IEnumerable.GetEnumerator() {
+        IEnumerator IEnumerable.GetEnumerator()
+        {
             return GetEnumerator();
         }
 

@@ -1,12 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.IO {
-    public partial class Index2Source : IPackSource {
+namespace SaintCoinach.IO
+{
+    public partial class Index2Source : IPackSource
+    {
         #region Fields
 
         private readonly ConcurrentDictionary<uint, WeakReference<File>> _Files =
@@ -21,12 +20,19 @@ namespace SaintCoinach.IO {
         #endregion
 
         #region Properties
-        public Index2 Index { get { return _Index; } }
-        public Pack Pack { get { return _Pack; } }
+        public Index2 Index
+        {
+            get { return _Index; }
+        }
+        public Pack Pack
+        {
+            get { return _Pack; }
+        }
         #endregion
 
         #region Constructor
-        internal Index2Source(Pack pack, Index2 index) {
+        internal Index2Source(Pack pack, Index2 index)
+        {
             _Pack = pack;
             _Index = index;
         }
@@ -34,20 +40,23 @@ namespace SaintCoinach.IO {
 
         #region IPackSource Members
 
-        public bool FileExists(string path) {
-            uint hash;/*
+        public bool FileExists(string path)
+        {
+            uint hash; /*
             if (!_FilePathMap.TryGetValue(path, out hash))
                 _FilePathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
             return FileExists(hash);
         }
 
-        public bool FileExists(uint hash) {
+        public bool FileExists(uint hash)
+        {
             return Index.Files.ContainsKey(hash);
         }
 
-        public bool TryGetFile(string path, out File value) {
-            uint hash;/*
+        public bool TryGetFile(string path, out File value)
+        {
+            uint hash; /*
             if (!_FilePathMap.TryGetValue(path, out hash))
                 _FilePathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
@@ -57,11 +66,13 @@ namespace SaintCoinach.IO {
             return result;
         }
 
-        public bool TryGetFile(uint hash, out File value) {
+        public bool TryGetFile(uint hash, out File value)
+        {
             if (_Files.TryGetValue(hash, out var fileRef) && fileRef.TryGetTarget(out value))
                 return true;
 
-            if (Index.Files.TryGetValue(hash, out var index)) {
+            if (Index.Files.TryGetValue(hash, out var index))
+            {
                 value = FileFactory.Get(this.Pack, index);
                 _Files[hash] = new WeakReference<File>(value);
                 return true;
@@ -71,18 +82,22 @@ namespace SaintCoinach.IO {
             return false;
         }
 
-        public File GetFile(string path) {
-            uint hash;/*
+        public File GetFile(string path)
+        {
+            uint hash; /*
             if (!_FilePathMap.TryGetValue(path, out hash))
                 _FilePathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
-            var f = GetFile(hash);
+            if (!TryGetFile(hash, out var f))
+                throw new System.IO.FileNotFoundException($"Pack file not found '{path}'", path);
             f.Path = path;
             return f;
         }
 
-        public File GetFile(uint hash) {
-            if (TryGetFile(hash, out var file)) return file;
+        public File GetFile(uint hash)
+        {
+            if (TryGetFile(hash, out var file))
+                return file;
             throw new KeyNotFoundException($"Missing index2 file {hash:X8}.");
         }
 

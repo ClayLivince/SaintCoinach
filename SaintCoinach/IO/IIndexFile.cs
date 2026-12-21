@@ -1,15 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System;
 
-namespace SaintCoinach.IO {
-    public interface IIndexFile : IEquatable<IIndexFile> {
+namespace SaintCoinach.IO
+{
+    public interface IIndexFile : IEquatable<IIndexFile>
+    {
+        #region Properties
+
         PackIdentifier PackId { get; }
         uint FileKey { get; }
         long Offset { get; }
         bool IsCollision { get; }
         byte DatFile { get; }
+
+        #endregion
     }
 }

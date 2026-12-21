@@ -1,19 +1,24 @@
 ﻿using System;
-
 using SaintCoinach.Graphics;
 using SaintCoinach.Imaging;
 
-namespace SaintCoinach.IO {
-    public static class FileFactory {
-        public static File Get(Pack pack, IIndexFile file) {
+namespace SaintCoinach.IO
+{
+    public static class FileFactory
+    {
+        public static File Get(Pack pack, IIndexFile file)
+        {
             if (file.IsCollision)
-                throw new NotSupportedException($"SqPack collision record {file.FileKey:X8} requires path resolution.");
+                throw new NotSupportedException(
+                    $"SqPack collision record {file.FileKey:X8} requires path resolution."
+                );
             using var stream = pack.GetDataStream(file.DatFile);
             stream.Position = file.Offset;
 
             var header = new FileCommonHeader(file, stream);
 
-            switch (header.FileType) {
+            switch (header.FileType)
+            {
                 case FileType.Empty:
                     return new EmptyFile(pack, header);
                 case FileType.Default:
@@ -24,7 +29,7 @@ namespace SaintCoinach.IO {
                     return new ModelFile(pack, header);
                 default:
                     return new FileDefault(pack, header);
-                    // throw new NotSupportedException(string.Format("Unknown file type {0:X2}h", (int)header.FileType));
+                // throw new NotSupportedException(string.Format("Unknown file type {0:X2}h", (int)header.FileType));
             }
         }
     }

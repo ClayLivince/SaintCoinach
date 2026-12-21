@@ -6,13 +6,15 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     using IOFile = System.IO.File;
 
     /// <summary>
     ///     Class representing the data inside a *.index file.
     /// </summary>
-    public class Index {
+    public class Index
+    {
         #region Properties
 
         public PackIdentifier PackId { get; private set; }
@@ -23,23 +25,27 @@ namespace SaintCoinach.IO {
 
         #region Constructor
 
-        public Index(PackIdentifier packId, string path) {
+        public Index(PackIdentifier packId, string path)
+        {
             PackId = packId;
 
-            using (var file = IOFile.OpenRead(path)) {
+            using (var file = IOFile.OpenRead(path))
+            {
                 using (var reader = new BinaryReader(file))
                     Build(reader);
             }
         }
 
-        public Index(PackIdentifier packId, Stream stream) {
+        public Index(PackIdentifier packId, Stream stream)
+        {
             PackId = packId;
 
             using (var reader = new BinaryReader(stream, Encoding.Default, true))
                 Build(reader);
         }
 
-        public Index(PackIdentifier packId, BinaryReader reader) {
+        public Index(PackIdentifier packId, BinaryReader reader)
+        {
             PackId = packId;
 
             Build(reader);
@@ -49,7 +55,8 @@ namespace SaintCoinach.IO {
 
         #region Build
 
-        private void Build(BinaryReader reader) {
+        private void Build(BinaryReader reader)
+        {
             const UInt64 SqPackMagic = 0x00006B6361507153;
 
             if (!reader.BaseStream.CanSeek)
@@ -61,7 +68,8 @@ namespace SaintCoinach.IO {
             ReadDirectories(reader);
         }
 
-        private void ReadHeader(BinaryReader reader) {
+        private void ReadHeader(BinaryReader reader)
+        {
             const int HeaderOffsetOffset = 0x0C;
 
             reader.BaseStream.Position = HeaderOffsetOffset;
@@ -71,7 +79,8 @@ namespace SaintCoinach.IO {
             Header = new IndexHeader(reader);
         }
 
-        private void ReadDirectories(BinaryReader reader) {
+        private void ReadDirectories(BinaryReader reader)
+        {
             reader.BaseStream.Position = Header.DirectoriesOffset;
 
             var rem = Header.DirectoriesCount;
@@ -79,7 +88,9 @@ namespace SaintCoinach.IO {
             while (rem-- > 0)
                 dirs.Add(new IndexDirectory(PackId, reader));
 
-            Directories = new ReadOnlyDictionary<uint, IndexDirectory>(dirs.ToDictionary(_ => _.Key, _ => _));
+            Directories = new ReadOnlyDictionary<uint, IndexDirectory>(
+                dirs.ToDictionary(_ => _.Key, _ => _)
+            );
         }
 
         #endregion

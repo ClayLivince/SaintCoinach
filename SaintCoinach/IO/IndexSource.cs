@@ -1,18 +1,18 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.IO {
-    public partial class IndexSource : IPackSource {
+namespace SaintCoinach.IO
+{
+    public partial class IndexSource : IPackSource
+    {
         #region Fields
 
         private readonly ConcurrentDictionary<uint, Directory> _Directories =
             new ConcurrentDictionary<uint, Directory>();
 
-        private readonly Dictionary<string, uint> _DirectoryPathMap = new Dictionary<string, uint>();
+        private readonly Dictionary<string, uint> _DirectoryPathMap =
+            new Dictionary<string, uint>();
 
         private readonly Pack _Pack;
 
@@ -21,12 +21,19 @@ namespace SaintCoinach.IO {
         #endregion
 
         #region Properties
-        public Index Index { get { return _Index; } }
-        public Pack Pack { get { return _Pack; } }
+        public Index Index
+        {
+            get { return _Index; }
+        }
+        public Pack Pack
+        {
+            get { return _Pack; }
+        }
         #endregion
 
         #region Constructor
-        internal IndexSource(Pack pack, Index index) {
+        internal IndexSource(Pack pack, Index index)
+        {
             _Pack = pack;
             _Index = index;
         }
@@ -34,20 +41,23 @@ namespace SaintCoinach.IO {
 
         #region Get
 
-        public bool DirectoryExists(string path) {
-            uint hash;/*
+        public bool DirectoryExists(string path)
+        {
+            uint hash; /*
             if (!_DirectoryPathMap.TryGetValue(path, out hash))
                 _DirectoryPathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
             return DirectoryExists(hash);
         }
 
-        public bool DirectoryExists(uint key) {
+        public bool DirectoryExists(uint key)
+        {
             return Index.Directories.ContainsKey(key);
         }
 
-        public Directory GetDirectory(string path) {
-            uint hash;/*
+        public Directory GetDirectory(string path)
+        {
+            uint hash; /*
             if (!_DirectoryPathMap.TryGetValue(path, out hash))
                 _DirectoryPathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
@@ -57,13 +67,18 @@ namespace SaintCoinach.IO {
             return dir;
         }
 
-        public Directory GetDirectory(uint key) {
-            return _Directories.GetOrAdd(key, static (k, source) =>
-                new Directory(source.Pack, source.Index.Directories[k]), this);
+        public Directory GetDirectory(uint key)
+        {
+            return _Directories.GetOrAdd(
+                key,
+                static (k, source) => new Directory(source.Pack, source.Index.Directories[k]),
+                this
+            );
         }
 
-        public bool TryGetDirectory(string path, out Directory directory) {
-            uint hash;/*
+        public bool TryGetDirectory(string path, out Directory directory)
+        {
+            uint hash; /*
             if (!_DirectoryPathMap.TryGetValue(path, out hash))
                 _DirectoryPathMap.Add(path, hash = Hash.Compute(path));*/
             hash = Hash.Compute(path);
@@ -74,11 +89,13 @@ namespace SaintCoinach.IO {
             return result;
         }
 
-        public bool TryGetDirectory(uint key, out Directory directory) {
+        public bool TryGetDirectory(uint key, out Directory directory)
+        {
             if (_Directories.TryGetValue(key, out directory))
                 return true;
 
-            if (Index.Directories.ContainsKey(key)) {
+            if (Index.Directories.ContainsKey(key))
+            {
                 directory = GetDirectory(key);
                 return true;
             }
@@ -87,7 +104,8 @@ namespace SaintCoinach.IO {
             return false;
         }
 
-        public bool FileExists(string path) {
+        public bool FileExists(string path)
+        {
             var lastSeperator = path.LastIndexOf('/');
             if (lastSeperator < 0)
                 throw new ArgumentException();
@@ -97,25 +115,30 @@ namespace SaintCoinach.IO {
             return TryGetDirectory(dirPath, out var dir) && dir.FileExists(baseName);
         }
 
-        public File GetFile(string path) {
+        public File GetFile(string path)
+        {
             var lastSeperator = path.LastIndexOf('/');
             if (lastSeperator < 0)
                 throw new ArgumentException();
 
             var dirPath = path.Substring(0, lastSeperator);
             var baseName = path.Substring(lastSeperator + 1);
-            var dir = GetDirectory(dirPath);
-            return dir.GetFile(baseName);
+            if (!TryGetDirectory(dirPath, out var dir) || !dir.TryGetFile(baseName, out var file))
+                throw new System.IO.FileNotFoundException($"Pack file not found '{path}'", path);
+            return file;
         }
 
-        public File GetFile(uint directoryKey, uint fileKey) {
+        public File GetFile(uint directoryKey, uint fileKey)
+        {
             var dir = GetDirectory(directoryKey);
             return dir.GetFile(fileKey);
         }
 
-        public bool TryGetFile(string path, out File file) {
+        public bool TryGetFile(string path, out File file)
+        {
             var lastSeperator = path.LastIndexOf('/');
-            if (lastSeperator < 0) {
+            if (lastSeperator < 0)
+            {
                 file = null;
                 return false;
             }
@@ -129,7 +152,8 @@ namespace SaintCoinach.IO {
             return false;
         }
 
-        public bool TryGetFile(uint directoryKey, uint fileKey, out File file) {
+        public bool TryGetFile(uint directoryKey, uint fileKey, out File file)
+        {
             if (TryGetDirectory(directoryKey, out var dir))
                 return dir.TryGetFile(fileKey, out file);
 

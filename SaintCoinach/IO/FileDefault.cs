@@ -1,29 +1,67 @@
 using System;
 using System.IO;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     A file inside SqPack without special attributes.
     /// </summary>
-    public class FileDefault : File {
+    public class FileDefault : File
+    {
         #region Fields
 
+        private readonly record struct BlockEntry(
+            uint Offset,
+            ushort StoredSize,
+            ushort DecodedSize
+        );
+
+        private readonly Lazy<BlockEntry[]> directory;
         private WeakReference<byte[]> _BufferCache;
 
         #endregion
 
         #region Constructors
 
-        public FileDefault(Pack pack, FileCommonHeader header) : base(pack, header) { }
+        public FileDefault(Pack pack, FileCommonHeader header)
+            : base(pack, header)
+        {
+            directory = new Lazy<BlockEntry[]>(ReadDirectory);
+        }
 
         #endregion
 
         #region Read
 
-        public override byte[] GetData() {
+        private BlockEntry[] ReadDirectory()
+        {
+            const int tableStart = 24,
+                stride = 8;
+            var header = CommonHeader._Buffer;
+            if (header.Length < tableStart)
+                throw new InvalidDataException("Missing SqPack block table.");
+            uint count = BitConverter.ToUInt32(header, 20);
+            if (count > (header.Length - tableStart) / stride)
+                throw new InvalidDataException("Truncated SqPack block table.");
+            var entries = new BlockEntry[count];
+            for (int index = 0; index < entries.Length; index++)
+            {
+                int offset = tableStart + stride * index;
+                entries[index] = new(
+                    BitConverter.ToUInt32(header, offset),
+                    BitConverter.ToUInt16(header, offset + 4),
+                    BitConverter.ToUInt16(header, offset + 6)
+                );
+            }
+            return entries;
+        }
+
+        public override byte[] GetData()
+        {
             byte[] buffer;
 
-            if (_BufferCache != null && _BufferCache.TryGetTarget(out buffer)) return buffer;
+            if (_BufferCache != null && _BufferCache.TryGetTarget(out buffer))
+                return buffer;
 
             buffer = Read();
 
@@ -36,71 +74,78 @@ namespace SaintCoinach.IO {
         }
 
         // CommonHeader.Length counts allocated archive blocks, not the decoded payload.
-        public uint UncompressedLength => BitConverter.ToUInt32(CommonHeader._Buffer, 8);
+        public uint UncompressedLength => CommonHeader.UncompressedLength;
 
         // Indexing a PAP only needs its leading clip directory. Avoid inflating the Havok payload.
-        public byte[] ReadPrefix(int length) {
-            if (length < 0) throw new ArgumentOutOfRangeException(nameof(length));
+        public byte[] ReadPrefix(int length)
+        {
+            if (length < 0)
+                throw new ArgumentOutOfRangeException(nameof(length));
             if (_BufferCache != null && _BufferCache.TryGetTarget(out var cached))
                 return cached.AsSpan(0, Math.Min(length, cached.Length)).ToArray();
             return Read(length);
         }
 
         // Block entries store the uncompressed size at +6. Skip unrelated blocks for paged viewers.
-        public byte[] ReadRange(long offset, int count) {
-            if (offset < 0 || offset > UncompressedLength) throw new ArgumentOutOfRangeException(nameof(offset));
-            if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+        public byte[] ReadRange(long offset, int count)
+        {
+            if (offset < 0 || offset > UncompressedLength)
+                throw new ArgumentOutOfRangeException(nameof(offset));
+            if (count < 0)
+                throw new ArgumentOutOfRangeException(nameof(count));
             var length = (int)Math.Min(count, UncompressedLength - offset);
-            if (length == 0) return Array.Empty<byte>();
+            if (length == 0)
+                return Array.Empty<byte>();
             if (_BufferCache != null && _BufferCache.TryGetTarget(out var cached))
                 return cached.AsSpan(checked((int)offset), length).ToArray();
-            var header = CommonHeader._Buffer;
-            if (header.Length < 24) throw new InvalidDataException("Missing block table.");
-            uint blocks = BitConverter.ToUInt32(header, 20);
-            if (blocks > (header.Length - 24) / 8) throw new InvalidDataException("Truncated block table.");
+            var blocks = directory.Value;
             using var source = GetSourceStream();
             var result = new byte[length];
             int written = 0;
-            for (int i = 0; i < blocks && written < length; ++i) {
-                int entry = 24 + 8 * i;
-                int size = BitConverter.ToUInt16(header, entry + 6);
-                if (offset >= size) { offset -= size; continue; }
-                source.Position = CommonHeader.EndOfHeader + BitConverter.ToUInt32(header, entry);
+            for (int i = 0; i < blocks.Length && written < length; ++i)
+            {
+                int size = blocks[i].DecodedSize;
+                if (offset >= size)
+                {
+                    offset -= size;
+                    continue;
+                }
+                source.Position = CommonHeader.EndOfHeader + blocks[i].Offset;
                 var data = ReadBlock(source);
-                if (data.Length != size) throw new InvalidDataException("Incorrect decoded block size.");
+                if (data.Length != size)
+                    throw new InvalidDataException("Incorrect decoded block size.");
                 int take = Math.Min(length - written, size - (int)offset);
                 data.AsSpan((int)offset, take).CopyTo(result.AsSpan(written));
                 written += take;
                 offset = 0;
             }
-            if (written != length) throw new InvalidDataException("Truncated file.");
+            if (written != length)
+                throw new InvalidDataException("Truncated file.");
             return result;
         }
 
-        private byte[] Read(int limit = int.MaxValue) {
-            const int BlockCountOffset = 0x14;
-            const int BlockInfoOffset = 0x18;
-            const int BlockInfoLength = 0x08;
-
+        private byte[] Read(int limit = int.MaxValue)
+        {
+            var blocks = directory.Value;
             using var sourceStream = GetSourceStream();
-            var header = CommonHeader._Buffer;
-            if (header.Length < BlockInfoOffset)
-                throw new InvalidDataException("Missing SqPack block table.");
-            var blockCount = BitConverter.ToUInt32(header, BlockCountOffset);
-            if (blockCount > (header.Length - BlockInfoOffset) / BlockInfoLength)
-                throw new InvalidDataException("Truncated SqPack block table.");
-
             byte[] data;
-            using (var dataStream = new MemoryStream((int)Math.Min(limit, Math.Min(CommonHeader.Length, 1048576L)))) {
-                for (var i = 0; i < blockCount && dataStream.Length < limit; ++i) {
-                    var blockOffset = BitConverter.ToUInt32(CommonHeader._Buffer, BlockInfoOffset + i * BlockInfoLength);
+            using (
+                var dataStream = new MemoryStream(
+                    (int)Math.Min(limit, Math.Min(CommonHeader.Length, 1048576L))
+                )
+            )
+            {
+                for (var i = 0; i < blocks.Length && dataStream.Length < limit; ++i)
+                {
+                    var blockOffset = blocks[i].Offset;
                     if (blockOffset > sourceStream.Length - CommonHeader.EndOfHeader - 16)
                         throw new InvalidDataException($"Block {i} outside dat file.");
                     sourceStream.Position = CommonHeader.EndOfHeader + blockOffset;
                     ReadBlock(sourceStream, dataStream);
                 }
 
-                if (dataStream.Length > limit) dataStream.SetLength(limit);
+                if (dataStream.Length > limit)
+                    dataStream.SetLength(limit);
                 data = dataStream.ToArray();
             }
 

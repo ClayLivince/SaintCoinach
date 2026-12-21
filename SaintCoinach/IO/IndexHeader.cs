@@ -1,10 +1,12 @@
 ﻿using System.IO;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     Header of an index file.
     /// </summary>
-    public struct IndexHeader {
+    public struct IndexHeader
+    {
         #region Fields
 
         private readonly int _DirectoriesCount;
@@ -16,16 +18,29 @@ namespace SaintCoinach.IO {
 
         #region Properties
 
-        public int DirectoriesCount { get { return _DirectoriesCount; } }
-        public int DirectoriesOffset { get { return _DirectoriesOffset; } }
-        public int FilesCount { get { return _FilesCount; } }
-        public int FilesOffset { get { return _FilesOffset; } }
+        public int DirectoriesCount
+        {
+            get { return _DirectoriesCount; }
+        }
+        public int DirectoriesOffset
+        {
+            get { return _DirectoriesOffset; }
+        }
+        public int FilesCount
+        {
+            get { return _FilesCount; }
+        }
+        public int FilesOffset
+        {
+            get { return _FilesOffset; }
+        }
 
         #endregion
 
         #region Constructors
 
-        public IndexHeader(BinaryReader reader) {
+        public IndexHeader(BinaryReader reader)
+        {
             const int FileDataOffset = 0x08;
             const int DirectoryDataOffset = 0xE4;
 

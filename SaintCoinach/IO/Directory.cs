@@ -2,15 +2,18 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     Directory inside a SqPack.
     /// </summary>
-    public partial class Directory : IPackSource {
+    public partial class Directory : IPackSource
+    {
         #region Fields
 
         private readonly Dictionary<string, uint> _FileNameMap = new Dictionary<string, uint>();
-        private readonly ConcurrentDictionary<uint, WeakReference<File>> _Files = new ConcurrentDictionary<uint, WeakReference<File>>();
+        private readonly ConcurrentDictionary<uint, WeakReference<File>> _Files =
+            new ConcurrentDictionary<uint, WeakReference<File>>();
         private string _Path;
 
         #endregion
@@ -20,7 +23,8 @@ namespace SaintCoinach.IO {
         public Pack Pack { get; private set; }
         public IndexDirectory Index { get; private set; }
 
-        public string Path {
+        public string Path
+        {
             get { return _Path ?? string.Join("/", Pack.ToString(), Index.Key.ToString("X8")); }
             internal set { _Path = value; }
         }
@@ -31,7 +35,8 @@ namespace SaintCoinach.IO {
 
         #region Constructor
 
-        public Directory(Pack pack, IndexDirectory index) {
+        public Directory(Pack pack, IndexDirectory index)
+        {
             Pack = pack;
             Index = index;
         }
@@ -40,26 +45,30 @@ namespace SaintCoinach.IO {
 
         #endregion
 
-        public override string ToString() {
+        public override string ToString()
+        {
             return Path;
         }
 
         #region Get
 
-        public bool FileExists(string name) {
-            uint hash;/*
+        public bool FileExists(string name)
+        {
+            uint hash; /*
             if (!_FileNameMap.TryGetValue(name, out hash))
                 _FileNameMap.Add(name, hash = Hash.Compute(name));*/
             hash = Hash.Compute(name);
             return FileExists(hash);
         }
 
-        public bool FileExists(uint fileKey) {
+        public bool FileExists(uint fileKey)
+        {
             return Index.Files.ContainsKey(fileKey);
         }
 
-        public File GetFile(string name) {
-            uint hash;/*
+        public File GetFile(string name)
+        {
+            uint hash; /*
             if (!_FileNameMap.TryGetValue(name, out hash))
                 _FileNameMap.Add(name, hash = Hash.Compute(name));*/
             hash = Hash.Compute(name);
@@ -71,7 +80,8 @@ namespace SaintCoinach.IO {
             return file;
         }
 
-        public File GetFile(uint key) {
+        public File GetFile(uint key)
+        {
             if (_Files.TryGetValue(key, out var fileRef) && fileRef.TryGetTarget(out var file))
                 return file;
 
@@ -79,17 +89,21 @@ namespace SaintCoinach.IO {
                 return null;
 
             file = FileFactory.Get(this.Pack, index);
-            _Files.AddOrUpdate(key,
+            _Files.AddOrUpdate(
+                key,
                 k => new WeakReference<File>(file),
-                (k, r) => {
+                (k, r) =>
+                {
                     r.SetTarget(file);
                     return r;
-                });
+                }
+            );
             return file;
         }
 
-        public bool TryGetFile(string name, out File file) {
-            uint hash;/*
+        public bool TryGetFile(string name, out File file)
+        {
+            uint hash; /*
             if (!_FileNameMap.TryGetValue(name, out hash))
                 _FileNameMap.Add(name, hash = Hash.Compute(name));*/
             hash = Hash.Compute(name);
@@ -100,18 +114,23 @@ namespace SaintCoinach.IO {
             return result;
         }
 
-        public bool TryGetFile(uint key, out File file) {
+        public bool TryGetFile(uint key, out File file)
+        {
             if (_Files.TryGetValue(key, out var fileRef) && fileRef.TryGetTarget(out file))
                 return true;
 
-            if (Index.Files.TryGetValue(key, out var index)) {
+            if (Index.Files.TryGetValue(key, out var index))
+            {
                 var theFile = FileFactory.Get(this.Pack, index);
-                _Files.AddOrUpdate(key,
+                _Files.AddOrUpdate(
+                    key,
                     k => new WeakReference<File>(theFile),
-                    (k, r) => {
+                    (k, r) =>
+                    {
                         r.SetTarget(theFile);
                         return r;
-                    });
+                    }
+                );
                 file = theFile;
                 return true;
             }

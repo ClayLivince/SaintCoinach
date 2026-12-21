@@ -3,11 +3,13 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     Directory-entry inside an index file.
     /// </summary>
-    public class IndexDirectory {
+    public class IndexDirectory
+    {
         #region Properties
 
         public PackIdentifier PackId { get; private set; }
@@ -20,7 +22,8 @@ namespace SaintCoinach.IO {
 
         #region Constructors
 
-        public IndexDirectory(PackIdentifier packId, BinaryReader reader) {
+        public IndexDirectory(PackIdentifier packId, BinaryReader reader)
+        {
             PackId = packId;
 
             ReadMeta(reader);
@@ -33,7 +36,8 @@ namespace SaintCoinach.IO {
 
         #region Build
 
-        private void ReadMeta(BinaryReader reader) {
+        private void ReadMeta(BinaryReader reader)
+        {
             Key = reader.ReadUInt32();
             Offset = reader.ReadInt32();
             var len = reader.ReadInt32();
@@ -42,7 +46,8 @@ namespace SaintCoinach.IO {
             reader.ReadInt32(); // Zero
         }
 
-        private void ReadFiles(BinaryReader reader) {
+        private void ReadFiles(BinaryReader reader)
+        {
             reader.BaseStream.Position = Offset;
 
             var rem = Count;
@@ -50,7 +55,9 @@ namespace SaintCoinach.IO {
             while (rem-- > 0)
                 files.Add(new IndexFile(PackId, reader));
 
-            Files = new ReadOnlyDictionary<uint, IndexFile>(files.ToDictionary(_ => _.FileKey, _ => _));
+            Files = new ReadOnlyDictionary<uint, IndexFile>(
+                files.ToDictionary(_ => _.FileKey, _ => _)
+            );
         }
 
         #endregion

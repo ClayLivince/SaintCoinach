@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     Header of an index2 file.
     /// </summary>
-    public class Index2Header {
+    public class Index2Header
+    {
         #region Fields
 
         private readonly int _FilesCount;
@@ -19,14 +16,21 @@ namespace SaintCoinach.IO {
 
         #region Properties
 
-        public int FileCount { get { return _FilesCount; } }
-        public int FilesOffset { get { return _FilesOffset; } }
+        public int FileCount
+        {
+            get { return _FilesCount; }
+        }
+        public int FilesOffset
+        {
+            get { return _FilesOffset; }
+        }
 
         #endregion
 
         #region Constructors
 
-        public Index2Header(BinaryReader reader) {
+        public Index2Header(BinaryReader reader)
+        {
             const int FileDataOffset = 0x08;
 
             var start = reader.BaseStream.Position;

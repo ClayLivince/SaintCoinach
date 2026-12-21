@@ -1,11 +1,13 @@
 ﻿using System;
 using System.IO;
 
-namespace SaintCoinach.IO {
+namespace SaintCoinach.IO
+{
     /// <summary>
     ///     Shared header for a file inside SqPack.
     /// </summary>
-    public class FileCommonHeader {
+    public class FileCommonHeader
+    {
         #region Fields
 
         internal byte[] _Buffer;
@@ -16,6 +18,7 @@ namespace SaintCoinach.IO {
 
         public IIndexFile Index { get; private set; }
         public FileType FileType { get; private set; }
+        public uint UncompressedLength { get; private set; }
         public long Length { get; private set; }
         public long EndOfHeader { get; private set; }
 
@@ -23,7 +26,8 @@ namespace SaintCoinach.IO {
 
         #region Constructors
 
-        public FileCommonHeader(IIndexFile index, Stream stream) {
+        public FileCommonHeader(IIndexFile index, Stream stream)
+        {
             if (index == null)
                 throw new ArgumentNullException("index");
             if (stream == null)
@@ -36,7 +40,8 @@ namespace SaintCoinach.IO {
 
         #endregion
 
-        public byte[] GetBuffer() {
+        public byte[] GetBuffer()
+        {
             var b = new byte[_Buffer.Length];
             Array.Copy(_Buffer, b, b.Length);
             return b;
@@ -44,7 +49,8 @@ namespace SaintCoinach.IO {
 
         #region Read
 
-        private void Read(Stream stream) {
+        private void Read(Stream stream)
+        {
             const int FileTypeOffset = 0x04;
             const int FileLengthOffset = 0x10;
             const int FileLengthShift = 7;
@@ -62,7 +68,9 @@ namespace SaintCoinach.IO {
 
             var length = BitConverter.ToInt32(_Buffer, 0);
             if (length < FileLengthOffset + sizeof(uint) || length > available)
-                throw new InvalidDataException($"Invalid SqPack header length {length} at {start}.");
+                throw new InvalidDataException(
+                    $"Invalid SqPack header length {length} at {start}."
+                );
             var consumed = _Buffer.Length;
             Array.Resize(ref _Buffer, length);
             if (length > consumed)
@@ -70,6 +78,7 @@ namespace SaintCoinach.IO {
             else if (length < consumed)
                 stream.Position = start + length;
 
+            UncompressedLength = BitConverter.ToUInt32(_Buffer, 8);
             FileType = (FileType)BitConverter.ToInt32(_Buffer, FileTypeOffset);
             Length = (long)BitConverter.ToUInt32(_Buffer, FileLengthOffset) << FileLengthShift;
             EndOfHeader = stream.Position;
