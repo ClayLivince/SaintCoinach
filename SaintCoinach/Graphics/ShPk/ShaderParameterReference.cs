@@ -1,7 +1,7 @@
-﻿using System;
-
-namespace SaintCoinach.Graphics.ShPk {
-    public class ShaderParameterReference {
+namespace SaintCoinach.Graphics.ShPk
+{
+    public class ShaderParameterReference
+    {
         #region Static
 
         public const int Size = 0x10;
@@ -17,14 +17,14 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Constructors
 
-        #region Constructor
-
-        public ShaderParameterReference(ParameterType type, byte[] buffer, int offset) {
-            Type = type;
-            Id = BitConverter.ToInt32(buffer, offset + 0x00);
+        internal ShaderParameterReference(Inspection.ShaderBinding binding)
+        {
+            Type =
+                binding.Band == Inspection.ShaderBand.Constant
+                    ? ParameterType.Scalar
+                    : ParameterType.Resource;
+            Id = unchecked((int)binding.Id);
         }
-
-        #endregion
 
         #endregion
     }

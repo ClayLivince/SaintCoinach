@@ -1,7 +1,13 @@
-﻿namespace SaintCoinach.Graphics.ShPk {
-    public enum ShaderType {
+﻿namespace SaintCoinach.Graphics.ShPk
+{
+    public enum ShaderType
+    {
         Unknown,
         Vertex,
-        Pixel
+        Pixel,
+        Geometry,
+        Compute,
+        Hull,
+        Domain,
     }
 }

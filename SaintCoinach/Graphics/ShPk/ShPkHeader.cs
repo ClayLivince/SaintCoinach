@@ -1,9 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.Generic;
+using System.Linq;
 
-namespace SaintCoinach.Graphics.ShPk {
-    public class ShPkHeader {
+namespace SaintCoinach.Graphics.ShPk
+{
+    public class ShPkHeader
+    {
         #region Static
 
         public const int Size = 0x48;
@@ -12,6 +13,7 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Properties
 
+        public Inspection.ShaderFile Package { get; }
         public int FileLength { get; private set; }
         public int ShaderDataOffset { get; private set; }
         public int ParameterListOffset { get; private set; }
@@ -26,60 +28,48 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Constructors
 
-        #region Constructor
-
-        public ShPkHeader(byte[] buffer) {
-            const uint Magic = 0x6B506853;
-            const uint SupportedFormat = 0x00395844;
-
-            if (BitConverter.ToUInt32(buffer, 0x00) != Magic)
-                throw new NotSupportedException("File is not a ShPk.");
-            if (BitConverter.ToUInt32(buffer, 0x08) != SupportedFormat)
-                throw new NotSupportedException("Shader format is not supported.");
-
-            FileLength = BitConverter.ToInt32(buffer, 0x0C);
-            ShaderDataOffset = BitConverter.ToInt32(buffer, 0x10);
-            ParameterListOffset = BitConverter.ToInt32(buffer, 0x14);
-            VertexShaderCount = BitConverter.ToInt32(buffer, 0x18);
-            PixelShaderCount = BitConverter.ToInt32(buffer, 0x1C);
-
-            ScalarParameterCount = BitConverter.ToInt32(buffer, 0x28);
-            ResourceParameterCount = BitConverter.ToInt32(buffer, 0x2C);
-
-            var offset = Size;
-            var shs = new List<ShaderHeader>();
-            for (var i = 0; i < VertexShaderCount; ++i) {
-                var sh = new ShaderHeader(ShaderType.Vertex, buffer, offset);
-                offset += sh.Size;
-                shs.Add(sh);
+        public ShPkHeader(byte[] buffer)
+        {
+            Package = Inspection.ShaderFile.Read(buffer);
+            var selectors =
+                Package.Package ?? throw new System.IO.InvalidDataException("Expected SHPK");
+            FileLength = buffer.Length;
+            ShaderDataOffset = Package.CodeOffset;
+            ParameterListOffset = Package.StringOffset;
+            VertexShaderCount = Package.Programs.Count(program =>
+                program.Stage == Inspection.ShaderStageKind.Vertex
+            );
+            PixelShaderCount = Package.Programs.Count(program =>
+                program.Stage == Inspection.ShaderStageKind.Pixel
+            );
+            ScalarParameterCount = selectors.Constants.Length;
+            ResourceParameterCount =
+                selectors.Samplers.Length + selectors.Textures.Length + selectors.Uavs.Length;
+            var stages = new List<ShaderHeader>();
+            foreach (var program in Package.Programs)
+            {
+                var type = program.Stage switch
+                {
+                    Inspection.ShaderStageKind.Vertex => ShaderType.Vertex,
+                    Inspection.ShaderStageKind.Pixel => ShaderType.Pixel,
+                    Inspection.ShaderStageKind.Geometry => ShaderType.Geometry,
+                    Inspection.ShaderStageKind.Hull => ShaderType.Hull,
+                    Inspection.ShaderStageKind.Domain => ShaderType.Domain,
+                    _ => ShaderType.Unknown,
+                };
+                stages.Add(new ShaderHeader(type, program, ShaderDataOffset));
             }
-            for (var i = 0; i < PixelShaderCount; ++i) {
-                var sh = new ShaderHeader(ShaderType.Pixel, buffer, offset);
-                offset += sh.Size;
-                shs.Add(sh);
-            }
-            ShaderHeaders = new ReadOnlyCollection<ShaderHeader>(shs);
-
-
-            var c1 = BitConverter.ToInt32(buffer, 0x24);
-            offset += c1 * 0x08;
-
-            var para = new List<ParameterHeader>();
-            for (var i = 0; i < ScalarParameterCount; ++i) {
-                var p = new ParameterHeader(ParameterType.Scalar, buffer, offset);
-                offset += ParameterHeader.Size;
-                para.Add(p);
-            }
-            for (var i = 0; i < ResourceParameterCount; ++i) {
-                var p = new ParameterHeader(ParameterType.Resource, buffer, offset);
-                offset += ParameterHeader.Size;
-                para.Add(p);
-            }
-            ParameterHeaders = new ReadOnlyCollection<ParameterHeader>(para);
+            ShaderHeaders = stages.AsReadOnly();
+            ParameterHeaders = selectors
+                .Constants.Select(resource => new ParameterHeader(ParameterType.Scalar, resource))
+                .Concat(
+                    selectors
+                        .Samplers.Concat(selectors.Textures)
+                        .Concat(selectors.Uavs)
+                        .Select(resource => new ParameterHeader(ParameterType.Resource, resource))
+                )
+                .ToArray();
         }
-
-        #endregion
-
         #endregion
     }
 }

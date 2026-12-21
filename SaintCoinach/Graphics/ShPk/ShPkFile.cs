@@ -1,13 +1,15 @@
 ﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
-
 using SaintCoinach.IO;
 
-namespace SaintCoinach.Graphics.ShPk {
-    public class ShPkFile {
+namespace SaintCoinach.Graphics.ShPk
+{
+    public class ShPkFile
+    {
         #region Properties
 
         public File SourceFile { get; private set; }
+        public Inspection.ShaderFile Package => Header.Package;
         public ShPkHeader Header { get; private set; }
         public IReadOnlyList<Parameter> Parameters { get; private set; }
 
@@ -17,7 +19,8 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Constructor
 
-        public ShPkFile(File sourceFile) {
+        public ShPkFile(File sourceFile)
+        {
             SourceFile = sourceFile;
 
             Build();
@@ -29,16 +32,15 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Build
 
-        private void Build() {
+        private void Build()
+        {
             var buffer = SourceFile.GetData();
 
             Header = new ShPkHeader(buffer);
 
-            // TODO: All the other things
-
             var para = new List<Parameter>();
             foreach (var paraHeader in Header.ParameterHeaders)
-                para.Add(new Parameter(this, paraHeader, buffer));
+                para.Add(new Parameter(paraHeader));
             Parameters = new ReadOnlyCollection<Parameter>(para);
         }
 

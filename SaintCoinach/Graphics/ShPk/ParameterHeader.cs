@@ -1,7 +1,7 @@
-﻿using System;
-
-namespace SaintCoinach.Graphics.ShPk {
-    public class ParameterHeader {
+namespace SaintCoinach.Graphics.ShPk
+{
+    public class ParameterHeader
+    {
         #region Static
 
         public const int Size = 0x10;
@@ -19,16 +19,16 @@ namespace SaintCoinach.Graphics.ShPk {
 
         #region Constructors
 
-        #region Constructor
+        internal string Name { get; }
 
-        public ParameterHeader(ParameterType type, byte[] buffer, int offset) {
+        internal ParameterHeader(ParameterType type, Inspection.PackageResource resource)
+        {
             Type = type;
-            Id = BitConverter.ToInt32(buffer, offset + 0x00);
-            NameOffset = BitConverter.ToInt32(buffer, offset + 0x04);
-            NameLength = BitConverter.ToInt32(buffer, offset + 0x08);
+            Id = unchecked((int)resource.Id);
+            NameOffset = (int)resource.StringOffset;
+            NameLength = resource.StringLength;
+            Name = resource.Name;
         }
-
-        #endregion
 
         #endregion
     }

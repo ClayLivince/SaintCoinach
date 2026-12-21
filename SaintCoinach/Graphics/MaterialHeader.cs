@@ -1,23 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Graphics {
-    public struct MaterialHeader {
-        public byte Unknown1;
-        public byte Unknown2;
-        public byte Unknown3;
-        public byte Unknown4;
-        public ushort FileSize;
-        public ushort DataSetSize;
-        public ushort StringsSize;
-        public ushort ShaderOffset;
-        public byte TextureCount;
-        public byte MapCount;
-        public byte DataSetCount;
-        public byte UnknownSize;
-    }
+namespace SaintCoinach.Graphics;
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+public struct MaterialHeader
+{
+    #region Fields
+
+    public uint Version;
+    public ushort FileSize;
+    public ushort DataSetSize;
+    public ushort StringsSize;
+    public ushort ShaderOffset;
+    public byte TextureCount;
+    public byte UvSetCount;
+    public byte ColorSetCount;
+    public byte AdditionalDataSize;
+
+    #endregion
+
+    #region Properties
+    internal readonly int AdditionalDataOffset =>
+        16 + 4 * (TextureCount + UvSetCount + ColorSetCount) + StringsSize;
+    #endregion
 }
