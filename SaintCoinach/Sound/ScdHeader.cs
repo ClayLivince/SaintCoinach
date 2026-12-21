@@ -1,21 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SaintCoinach.Sound {
+namespace SaintCoinach.Sound
+{
     [StructLayout(LayoutKind.Sequential)]
-    public struct ScdHeader {
-        public short Unknown1Count;
-        public short Unknown2Count;
+    public struct ScdHeader
+    {
+        #region Fields
+
+        public ushort SoundCount;
+        public ushort TrackCount;
         public short EntryCount;
-        public short Unknown1;
-        public int Unknown1Offset;
+        public short UnidentifiedAt06;
+        public int TableOffset08;
         public int EntryTableOffset;
-        public int Unknown2Offset;
-        public int Unknown2;
-        public int UnknownOffset1;
+        public int TableOffset10;
+        public int TableOffset14;
+        public int TableOffset18;
+
+        #endregion
     }
 }

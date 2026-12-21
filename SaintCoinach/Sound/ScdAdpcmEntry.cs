@@ -1,29 +1,45 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System;
 
-namespace SaintCoinach.Sound {
-    public class ScdAdpcmEntry : ScdEntry {
+namespace SaintCoinach.Sound
+{
+    public class ScdAdpcmEntry : ScdEntry
+    {
         #region Fields
+        public ushort BlockAlign { get; private set; }
+        public ushort SamplesPerBlock { get; private set; }
         private byte[] _Decoded;
         #endregion
 
         #region Constructor
-        internal ScdAdpcmEntry(ScdFile file, ScdEntryHeader header, int chunksOffset, int dataOffset)
-            : base(file, header) {
+        internal ScdAdpcmEntry(
+            ScdFile file,
+            ScdEntryHeader header,
+            int chunksOffset,
+            int dataOffset
+        )
+            : base(file, header)
+        {
             Decode(chunksOffset, dataOffset);
         }
         #endregion
 
-        public override byte[] GetDecoded() {
+        public override byte[] GetDecoded()
+        {
             return _Decoded;
         }
 
         #region Decode
-        private void Decode(int chunksOffset, int dataOffset) {
-            const int WaveHeaderSize = 0x10;
+        private void Decode(int chunksOffset, int dataOffset)
+        {
+            int available = chunksOffset + Header.SamplesOffset - dataOffset;
+            if (available < 16 || File.ReadInt16(dataOffset) != 2)
+                throw new System.IO.InvalidDataException("Invalid ADPCM format");
+            int WaveHeaderSize = available < 18 ? 16 : 18 + (ushort)File.ReadInt16(dataOffset + 16);
+            if (WaveHeaderSize > available)
+                throw new System.IO.InvalidDataException("Truncated ADPCM format");
+            BlockAlign = (ushort)File.ReadInt16(dataOffset + 12);
+            if (WaveHeaderSize >= 20)
+                SamplesPerBlock = (ushort)File.ReadInt16(dataOffset + 18);
 
             var wavHeaderOffset = dataOffset;
             var finalDataOffset = chunksOffset + Header.SamplesOffset;
@@ -35,7 +51,13 @@ namespace SaintCoinach.Sound {
             _Decoded[o++] = (byte)'F';
             _Decoded[o++] = (byte)'F';
 
-            Array.Copy(BitConverter.GetBytes((int)(0x14 + WaveHeaderSize + Header.DataSize)), 0, _Decoded, o, 4);
+            Array.Copy(
+                BitConverter.GetBytes((int)(0x14 + WaveHeaderSize + Header.DataSize)),
+                0,
+                _Decoded,
+                o,
+                4
+            );
             o += 4;
 
             _Decoded[o++] = (byte)'W';
